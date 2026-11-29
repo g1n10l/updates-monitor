@@ -15,7 +15,7 @@ import urllib.request
 
 import apt
 
-VERSION = '0.5.19-1'
+VERSION = '0.5.19-2'
 STATE = Path('/run/updates-monitor/state.json')
 EMPTY = {'monitor_version': VERSION, 'regular': 0, 'security': 0, 'kernel_security': 0, 'valid': 0, 'checked_at': 0}
 KERNEL = re.compile(r'^linux-(image|headers|modules|modules-extra|signed-image|unsigned|tools|cloud-tools|kbuild|libc-dev|generic|virtual|aws|azure|gcp|kvm|oem|raspi|lowlatency|hwe)(-|$)')

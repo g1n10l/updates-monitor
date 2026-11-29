@@ -49,11 +49,11 @@ Checks use package repository metadata. Timely results require repository access
 
 This repository is public. The download commands use `curl` and require no GitHub account or token.
 
-Download the [DEB package, version 0.5.19-1](install/updates-monitor_0.5.19-1_all.deb). The commands below stop on a download or checksum failure.
+Download the [DEB package, version 0.5.19-2](install/updates-monitor_0.5.19-2_all.deb). The commands below stop on a download or checksum failure.
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-1_all.deb &&
-echo '8f23afaa295dbe14c44011b4624183d803b56ac79114f3c342e78fb8f420b979  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-2_all.deb &&
+echo 'dcc82d94ae7a614ce5c6071e1ae87513a3872a813065a7a54ceafa823a364b91  updates-monitor.deb' | sha256sum -c - &&
 sudo dpkg -i updates-monitor.deb
 ```
 
@@ -73,12 +73,12 @@ sudo apt purge updates-monitor
 
 ### Red Hat family
 
-The [RPM package, version 0.5.19-1](install/updates-monitor-0.5.19-1.noarch.rpm), is experimental. It has not been verified on a running RHEL system and is unsigned.
+The [RPM package, version 0.5.19-2](install/updates-monitor-0.5.19-2.noarch.rpm), is experimental. It has not been verified on a running RHEL system and is unsigned.
 
 ```sh
-curl -fL -o updates-monitor-0.5.19-1.noarch.rpm https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor-0.5.19-1.noarch.rpm &&
-echo '8fd7bd6f9815fd43f3af28d73a94f9b30f68a3bee3359d3555c444aa5d126f77  updates-monitor-0.5.19-1.noarch.rpm' | sha256sum -c - &&
-sudo dnf install updates-monitor-0.5.19-1.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-2.noarch.rpm https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor-0.5.19-2.noarch.rpm &&
+echo '2ce4fb6f98940bc2e2a5d7885fc3b80e76873bbd20bde65969fb6f0cb7b2eec5  updates-monitor-0.5.19-2.noarch.rpm' | sha256sum -c - &&
+sudo dnf install updates-monitor-0.5.19-2.noarch.rpm
 ```
 
 To remove it, run `sudo dnf remove updates-monitor`. Configuration and schedule files may remain after removing the RPM.

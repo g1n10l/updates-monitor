@@ -10,7 +10,7 @@ from updates_monitor_i18n import tr
 import tempfile
 import time
 
-VERSION = '0.5.19-1'
+VERSION = '0.5.19-2'
 STATE = Path('/run/updates-monitor/state.json')
 EMPTY = {'monitor_version': VERSION, 'regular': 0, 'security': 0, 'kernel_security': 0, 'valid': 0, 'checked_at': 0}
 KERNEL = re.compile(r'^kernel(?:-|$)')

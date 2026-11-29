@@ -10,10 +10,10 @@ upmon_message() {
 [[ $EUID == 0 ]] || { upmon_message 'Uruchom: sudo bash install-deb.sh [ścieżka-do-pakietu.deb]' 'Run: sudo bash install-deb.sh [path-to-package.deb]' >&2; exit 1; }
 [[ $# -le 1 ]] || { upmon_message 'Podaj najwyżej jedną ścieżkę do pakietu .deb.' 'Specify at most one .deb package path.' >&2; exit 2; }
 cd "$(dirname "$(readlink -f "$0")")"
-if [[ -f ./updates-monitor_0.5.19-1_all.deb ]]; then
-    default_pkg=./updates-monitor_0.5.19-1_all.deb
+if [[ -f ./updates-monitor_0.5.19-2_all.deb ]]; then
+    default_pkg=./updates-monitor_0.5.19-2_all.deb
 else
-    default_pkg=../install/updates-monitor_0.5.19-1_all.deb
+    default_pkg=../install/updates-monitor_0.5.19-2_all.deb
 fi
 pkg=${1:-$default_pkg}
 pkg=$(readlink -f "$pkg")

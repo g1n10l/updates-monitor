@@ -16,7 +16,7 @@ if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-1'
+version='0.5.19-2'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-autoupgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
@@ -42,12 +42,12 @@ if [[ $# == 1 && $1 == status ]]; then
     schedule=$($scheduler show) || { schedule='{}'; result=1; }
     terminal_color=0
     [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR:-} ]] && terminal_color=1
-    if ! /usr/bin/python3 - "$reboot_data" "$schedule" "$service_state" "$cron_state" "$cron_enabled" "$terminal_color" <<'PYCODE'
+    if ! /usr/bin/python3 - "$reboot_data" "$schedule" "$service_state" "$cron_state" "$cron_enabled" "$terminal_color" "${scheduler%/*}" <<'PYCODE'
 import datetime
 import json
 import socket
 import sys
-sys.path.insert(0, '/usr/local/lib/updates-monitor')
+sys.path.insert(0, sys.argv.pop())
 from updates_monitor_i18n import tr
 
 def read_json(value):
