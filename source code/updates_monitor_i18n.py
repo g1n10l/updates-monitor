@@ -15,7 +15,11 @@ def tr(message):
     return MESSAGES.get(message, message) if language() == 'en' else message
 
 
-MESSAGES = {'\nDYSTRYBUCJA / DIST-UPGRADE': '\nDISTRIBUTION / DIST-UPGRADE',
+MESSAGES = {
+ '\nAUTOMATYCZNA AKTUALIZACJA UPDATES-MONITOR': '\nUPDATES-MONITOR AUTOMATIC UPDATES',
+ '  Włączona (codziennie o 00:00 i 12:00)': '  Enabled (daily at 00:00 and 12:00)',
+ '  Wyłączona': '  Disabled',
+ '  Włącz: sudo updates-monitor auto-upgrade': '  Enable: sudo updates-monitor auto-upgrade','\nDYSTRYBUCJA / DIST-UPGRADE': '\nDISTRIBUTION / DIST-UPGRADE',
  '\nHARMONOGRAM': '\nSCHEDULE',
  '\nPAKIETY DO ZAINSTALOWANIA': '\nPACKAGES TO INSTALL',
  '\nPODSUMOWANIE': '\nSUMMARY',
@@ -191,24 +195,24 @@ MESSAGES = {'\nDYSTRYBUCJA / DIST-UPGRADE': '\nDISTRIBUTION / DIST-UPGRADE',
                                                                             'cron and the agent after boot.',
  'To nie jest pakiet updates-monitor.': 'This is not an updates-monitor package.',
  'Trwa sprawdzanie aktualizacji...': 'Checking for updates...',
- 'Uruchom autoupgrade z zainstalowanego programu.': 'Run autoupgrade from the installed program.',
+ 'Uruchom auto-upgrade z zainstalowanego programu.': 'Run auto-upgrade from the installed program.',
  'Uruchom instalator przez sudo.': 'Run the installer using sudo.',
  'Uruchom: sudo bash install-deb.sh [ścieżka-do-pakietu.deb]': 'Run: sudo bash install-deb.sh '
                                                                '[path-to-package.deb]',
  'Uruchom: sudo bash install.sh': 'Run: sudo bash install.sh',
- 'Uruchom: updates-monitor autoupgrade': 'Run: updates-monitor autoupgrade',
+ 'Uruchom: updates-monitor auto-upgrade': 'Run: updates-monitor auto-upgrade',
  'Użycie: scheduler.py init|tick|show|enable 0/1|interval wartość': 'Usage: scheduler.py '
                                                                     'init|tick|show|enable 0/1|interval '
                                                                     'value',
- 'Użycie: updates-monitor status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}': 'Usage: '
+ 'Użycie: updates-monitor status | auto-upgrade | no-auto-upgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}': 'Usage: '
                                                                                                              'updates-monitor '
                                                                                                              '[--lang '
                                                                                                              'en|pl] '
                                                                                                              'status '
                                                                                                              '| '
-                                                                                                             'autoupgrade '
+                                                                                                             'auto-upgrade '
                                                                                                              '| '
-                                                                                                             'no-autoupgrade '
+                                                                                                             'no-auto-upgrade '
                                                                                                              '| '
                                                                                                              'interval '
                                                                                                              '{0|2h|6h|12h|1D|5D|10D|15D|30D}',

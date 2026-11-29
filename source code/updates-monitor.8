@@ -36,11 +36,14 @@ tego hosta i kategorii przez regułę korelacji updates-monitor.
 Odczyt niezmienionej sumy nie tworzy kolejnego zdarzenia.
 .SH POLECENIA
 .TP
-.B no-autoupgrade
+.B no-auto-upgrade
 Wyłącza automatyczną aktualizację programu bez zmiany harmonogramu kontroli
 pakietów systemowych. Trwająca aktualizacja może się zakończyć.
 .TP
-.B autoupgrade
+.B auto-upgrade
+Automatyczna aktualizacja programu jest domyślnie wyłączona. Polecenie status
+pokazuje ten stan na czerwono w terminalu obsługującym kolory.
+Wcześniej włączony harmonogram pozostaje zachowany po aktualizacji.
 Włącza sprawdzanie i automatyczną aktualizację programu co 12 godzin
 (o 00:00 i 12:00 czasu hosta) oraz od razu sprawdza dostępność wydania.
 Pobiera i instaluje nowsze stabilne wydanie updates-monitor z GitHub Releases.

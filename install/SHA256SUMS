@@ -1,8 +1,8 @@
-dcc82d94ae7a614ce5c6071e1ae87513a3872a813065a7a54ceafa823a364b91  updates-monitor_0.5.19-2_all.deb
-2ce4fb6f98940bc2e2a5d7885fc3b80e76873bbd20bde65969fb6f0cb7b2eec5  updates-monitor-0.5.19-2.noarch.rpm
-10d3fca1fb651f1f65393905722c0952ad38e418d24e7d91b3cb4536e811147e  updates-monitor-deb-installer.tar.gz
-10d3fca1fb651f1f65393905722c0952ad38e418d24e7d91b3cb4536e811147e  updates-monitor-0.5.19-2-deb-installer.tar.gz
-10d3fca1fb651f1f65393905722c0952ad38e418d24e7d91b3cb4536e811147e  updates-monitor-0.5.19-deb-installer.tar.gz
-fe1dd8309a2738c1f5649c2bba0322d853500abdfd7d04660e4b4c33c097cdbd  updates-monitor-installer.run
-fe1dd8309a2738c1f5649c2bba0322d853500abdfd7d04660e4b4c33c097cdbd  updates-monitor-0.5.19-2-installer.run
-fe1dd8309a2738c1f5649c2bba0322d853500abdfd7d04660e4b4c33c097cdbd  updates-monitor-0.5.19-installer.run
+9adb471935398f9bdd79abb60b2af6d9724b79975d834a695949713a5bf6c424  updates-monitor_0.5.19-3_all.deb
+72c98315e4f7c8ecbe84d3e77212488323d65f956c2a3fe4743deb55f8d58c68  updates-monitor-0.5.19-3.noarch.rpm
+98218f3ada814f9177d510233f284e8330390352345b3f755f26dde6c36fc9f8  updates-monitor-deb-installer.tar.gz
+98218f3ada814f9177d510233f284e8330390352345b3f755f26dde6c36fc9f8  updates-monitor-0.5.19-3-deb-installer.tar.gz
+98218f3ada814f9177d510233f284e8330390352345b3f755f26dde6c36fc9f8  updates-monitor-0.5.19-deb-installer.tar.gz
+6ef0f6135efec300b49301c90d17741936612b62a707c915e1f93bb9e2f050b4  updates-monitor-installer.run
+6ef0f6135efec300b49301c90d17741936612b62a707c915e1f93bb9e2f050b4  updates-monitor-0.5.19-3-installer.run
+6ef0f6135efec300b49301c90d17741936612b62a707c915e1f93bb9e2f050b4  updates-monitor-0.5.19-installer.run

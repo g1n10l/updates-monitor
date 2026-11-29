@@ -52,7 +52,7 @@ def credential(persist=True):
 def enable_schedule(kind):
     cli = '/usr/local/sbin/updates-monitor' if kind == 'run' else '/usr/sbin/updates-monitor'
     atomic_write(CRON_FILE, 'SHELL=/bin/sh\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\n'
-                 '0 */12 * * * root ' + cli + ' autoupgrade --scheduled >> /var/log/updates-monitor-autoupgrade.log 2>&1\n', 0o644)
+                 '0 */12 * * * root ' + cli + ' auto-upgrade --scheduled >> /var/log/updates-monitor-autoupgrade.log 2>&1\n', 0o644)
     subprocess.run(['systemctl', 'enable', '--now', 'crond.service' if kind == 'rpm' else 'cron.service'], check=True)
     print(tr('Automatyczna aktualizacja updates-monitor włączona co 12 godzin (00:00 i 12:00).'), flush=True)
 
@@ -105,7 +105,7 @@ def installation_kind():
         return 'rpm'
     if directory == Path('/usr/lib/updates-monitor'):
         return 'deb'
-    raise ValueError(tr('Uruchom autoupgrade z zainstalowanego programu.'))
+    raise ValueError(tr('Uruchom auto-upgrade z zainstalowanego programu.'))
 
 
 def validate_deb(package, target, work):
@@ -209,7 +209,7 @@ def main():
     if os.geteuid() != 0:
         raise ValueError(tr('Wymagane uprawnienia root.'))
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('--scheduled', '--disable', '--check')):
-        raise ValueError(tr('Uruchom: updates-monitor autoupgrade'))
+        raise ValueError(tr('Uruchom: updates-monitor auto-upgrade'))
     if sys.argv[-1] == '--check':
         sys.exit(check_status(sys.argv[1]))
     if sys.argv[-1] == '--disable':

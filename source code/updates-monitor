@@ -11,17 +11,22 @@ if [[ ${1:-} == --lang ]]; then
     export UPDATES_MONITOR_LANG=$2
     shift 2
 fi
+# Older installations can still have the previous command in their cron entry.
+case ${1:-} in
+    autoupgrade) set -- auto-upgrade "${@:2}" ;;
+    no-autoupgrade) set -- no-auto-upgrade "${@:2}" ;;
+esac
 if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
-    upmon_message 'Użycie: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}'
+    upmon_message 'Użycie: updates-monitor [--lang en|pl] status | auto-upgrade | no-auto-upgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | auto-upgrade | no-auto-upgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}'
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-2'
+version='0.5.19-3'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
-if [[ $# == 1 && $1 == no-autoupgrade ]]; then
+if [[ $# == 1 && $1 == no-auto-upgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
 fi
-if [[ $# == 1 && $1 == autoupgrade ]] || [[ $# == 2 && $1 == autoupgrade && $2 == --scheduled ]]; then
+if [[ $# == 1 && $1 == auto-upgrade ]] || [[ $# == 2 && $1 == auto-upgrade && $2 == --scheduled ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" "${@:2}"
 fi
 if [[ $# == 1 && $1 == status ]]; then
@@ -47,6 +52,7 @@ import datetime
 import json
 import socket
 import sys
+from pathlib import Path
 sys.path.insert(0, sys.argv.pop())
 from updates_monitor_i18n import tr
 
@@ -108,6 +114,15 @@ print(tr('  Stan:       ') + (tr('włączony') if schedule.get('enabled') is Tru
 print(tr('  Interwał:   ') + str(schedule.get('interval', tr('nieznany'))))
 print(tr('  Cron:       ') + cron + tr(' (autostart: ') + cron_enabled + ')')
 print(tr('  Usługa:     ') + service)
+print(tr('\nAUTOMATYCZNA AKTUALIZACJA UPDATES-MONITOR'))
+if Path('/etc/cron.d/updates-monitor-autoupgrade').is_file():
+    print(tr('  Włączona (codziennie o 00:00 i 12:00)'))
+else:
+    message = tr('  Wyłączona')
+    if color == '1':
+        message = '\033[31m' + message + '\033[0m'
+    print(message)
+    print(tr('  Włącz: sudo updates-monitor auto-upgrade'))
 if not valid:
     sys.exit(1)
 PYCODE
@@ -130,7 +145,7 @@ PYCODE
     fi
     exit "$result"
 fi
-[[ $# == 2 && $1 == interval ]] || { upmon_message 'Użycie: updates-monitor status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
+[[ $# == 2 && $1 == interval ]] || { upmon_message 'Użycie: updates-monitor status | auto-upgrade | no-auto-upgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | auto-upgrade | no-auto-upgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
 case "$2" in
     0)
         "$scheduler" enable 0

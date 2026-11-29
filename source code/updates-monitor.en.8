@@ -1,4 +1,4 @@
-.TH UPDATES-MONITOR 8 "2026-11-29" "updates-monitor 0.5.19-2" "System administration"
+.TH UPDATES-MONITOR 8 "2026-11-29" "updates-monitor 0.5.19-3" "System administration"
 .SH NAME
 updates-monitor \- monitor pending system updates and report them to Zabbix
 .SH SYNOPSIS
@@ -13,11 +13,11 @@ updates-monitor \- monitor pending system updates and report them to Zabbix
 .br
 .B sudo updates-monitor
 .RB [ --lang " en|pl" ]
-.B autoupgrade
+.B auto-upgrade
 .br
 .B sudo updates-monitor
 .RB [ --lang " en|pl" ]
-.B no-autoupgrade
+.B no-auto-upgrade
 .br
 .B updates-monitor --help
 .SH DESCRIPTION
@@ -49,14 +49,17 @@ Cron examines the schedule every minute. The first check after boot is normally
 scheduled after about one minute. On Debian and Ubuntu, package database
 changes schedule another check after APT and dpkg release their locks.
 .TP
-.B autoupgrade
+.B auto-upgrade
+Automatic self-updates are disabled by default. The status command shows
+this state in red on a colour-capable terminal and shows how to enable them.
+Existing opt-in settings are preserved during upgrades.
 Enable automatic updates of updates-monitor at 00:00 and 12:00, and check for
 an update immediately. This command installs the monitoring program itself.
 It does not install the pending operating-system updates reported by status.
 Stable GitHub release assets are checked using SHA-256 before installation.
 The installation format (DEB, RPM or RUN) is preserved.
 .TP
-.B no-autoupgrade
+.B no-auto-upgrade
 Disable automatic updates of updates-monitor. An update already in progress
 may finish. This does not disable operating-system update monitoring.
 .TP

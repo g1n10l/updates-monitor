@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = (root / 'install-deb.sh').read_text().replace('[[ $EUID == 0 ]]', '[[ 1 == 1 ]]')
     wrapper = path / 'install-deb.sh'
     wrapper.write_text(source)
-    package = path / 'updates-monitor_0.5.19-2_all.deb'
+    package = path / 'updates-monitor_0.5.19-3_all.deb'
     package.write_text('test package')
     checksum = path / (package.name + '.sha256')
     original = hashlib.sha256(package.read_bytes()).hexdigest() + '  ' + package.name + '\n'

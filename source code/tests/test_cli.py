@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory() as tmp:
                                  'valid': 1, 'checked_at': 1793870000}))
     source = (ROOT / 'updates-monitor').read_text().replace('[[ $EUID == 0 ]]', '[[ 1 == 1 ]]')
     source = source.replace('/usr/local/lib/updates-monitor/scheduler.py', str(d / 'scheduler'))
+    self_update_cron = d / 'self-update-cron'
+    source = source.replace('/etc/cron.d/updates-monitor-autoupgrade', str(self_update_cron))
     # Keep the translation module beside the scheduler, as in an installed package.
     (d / 'updates_monitor_i18n.py').write_bytes((ROOT / 'updates_monitor_i18n.py').read_bytes())
     source = source.replace('/run/updates-monitor/state.json', str(state))
@@ -24,7 +26,7 @@ print('WERSJA UPDATES-MONITOR')
 if os.environ.get('TEST_VERSION_CHECK_FAIL'):
     print('Stan: nieznany')
     sys.exit(1)
-print('Aktualizacja updates-monitor dostępna (0.5.19-2)')
+print('Aktualizacja updates-monitor dostępna (0.5.19-3)')
 ''')
     (d / 'cli').write_text(source)
     fake = {
@@ -53,7 +55,7 @@ echo 'Przykładowy błąd usługi' ''',
         if action == 'status':
             assert 'Interwał:   6h' in result.stdout and 'Cron:       active' in result.stdout
             assert 'Regularne:' in result.stdout and 'Restart niewymagany' in result.stdout
-            assert 'Aktualizacja updates-monitor dostępna (0.5.19-2)' in result.stdout
+            assert 'Aktualizacja updates-monitor dostępna (0.5.19-3)' in result.stdout
             assert 'Razem:' not in result.stdout
             assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip()), result.stdout
             assert 'journalctl' not in lines
@@ -70,6 +72,42 @@ echo 'Przykładowy błąd usługi' ''',
             assert 'SUMMARY' in current.stdout and 'No reboot required' in current.stdout
             assert 'Regular:' in current.stdout and 'Security:' in current.stdout
             assert 'PODSUMOWANIE' not in current.stdout and 'Razem:' not in current.stdout
+    # Self-updates default to off; status must not opt the user in.
+    for language, disabled, enabled in [('pl','  Wyłączona','  Włączona'),('en','  Disabled','  Enabled')]:
+        localized = dict(env, UPDATES_MONITOR_LANG=language)
+        absent = subprocess.run(['bash', str(d/'cli'),'status'],env=localized,text=True,capture_output=True)
+        assert absent.returncode==0 and disabled in absent.stdout, absent
+        assert 'sudo updates-monitor auto-upgrade' in absent.stdout
+        assert not self_update_cron.exists()
+        assert '\033[' not in absent.stdout
+        self_update_cron.write_text('0 */12 * * * root /usr/sbin/updates-monitor auto-upgrade --scheduled\n')
+        active = subprocess.run(['bash', str(d/'cli'),'status'],env=localized,text=True,capture_output=True)
+        assert active.returncode==0 and enabled in active.stdout and disabled not in active.stdout, active
+        assert '00:00' in active.stdout and '12:00' in active.stdout
+        self_update_cron.unlink()
+    # Verify real terminal colour output and the NO_COLOR override.
+    import errno, pty
+    for no_color in [False,True]:
+        master, slave = pty.openpty()
+        localized = dict(env, TERM='xterm', UPDATES_MONITOR_LANG='pl')
+        localized.pop('NO_COLOR',None)
+        if no_color: localized['NO_COLOR']='1'
+        proc = subprocess.Popen(['bash',str(d/'cli'),'status'],stdout=slave,stderr=subprocess.PIPE,env=localized)
+        os.close(slave)
+        output=b''
+        try:
+            while True:
+                try: chunk=os.read(master,4096)
+                except OSError as exc:
+                    if exc.errno==errno.EIO:break
+                    raise
+                if not chunk:break
+                output+=chunk
+        finally:os.close(master)
+        assert proc.wait(timeout=10)==0,proc.stderr.read()
+        proc.stderr.close()
+        assert (b'\x1b[31m' in output)==(not no_color),output
+        assert 'Wyłączona' in output.decode()
     for args in [['--lang'], ['--lang', 'xx', 'status']]:
         invalid = subprocess.run(['bash', str(d / 'cli')]+args, env=env, capture_output=True, text=True)
         assert invalid.returncode == 2, invalid
