@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 if [ "${1:-}" = remove ]; then
+    rm -f /etc/cron.d/updates-monitor-autoupgrade
     if [ -d /run/systemd/system ]; then
         systemctl stop updates-monitor-scheduler.service
         systemctl stop updates-monitor.service

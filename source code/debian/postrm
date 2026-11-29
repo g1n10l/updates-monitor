@@ -6,6 +6,7 @@ if [ "${1:-}" = purge ] && [ -e /sys/fs/selinux/enforce ] && command -v semanage
     fi
 fi
 if [ "${1:-}" = purge ]; then
+    rm -f /etc/updates-monitor/github-token /etc/cron.d/updates-monitor-autoupgrade
     rm -f /etc/updates-monitor/schedule.json /var/lib/updates-monitor/legacy-schedule.json
     rmdir /etc/updates-monitor /var/lib/updates-monitor 2>/dev/null || true
 fi

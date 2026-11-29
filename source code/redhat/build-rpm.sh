@@ -9,6 +9,7 @@ if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null && command -v ginst
     export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
 fi
 mkdir -p "$work"/{BUILD,RPMS,SOURCES,SPECS,SRPMS,payload} "$output"
+cp "$root/updates-monitor-autoupgrade.py" "$work/payload/autoupgrade.py"
 cp "$root/redhat/check.py" "$work/payload/check.py"
 sed -e 's/cron\.service/crond.service/g' -e 's/text=True/universal_newlines=True/g' "$root/updates-monitor-scheduler.py" > "$work/payload/scheduler.py"
 sed -e 's|/usr/local/lib/updates-monitor/|/usr/libexec/updates-monitor/|g' -e 's/cron\.service/crond.service/g' "$root/updates-monitor" > "$work/payload/updates-monitor"

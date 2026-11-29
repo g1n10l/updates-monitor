@@ -30,6 +30,7 @@ if ((${#missing[@]})); then
     apt-get install -y "${missing[@]}"
 fi
 install -d -m 0755 /usr/local/lib/updates-monitor /etc/zabbix/updates-monitor
+install -m 0755 updates-monitor-autoupgrade.py /usr/local/lib/updates-monitor/autoupgrade.py
 install -m 0755 updates-monitor.py /usr/local/lib/updates-monitor/check.py
 install -m 0755 updates-monitor-scheduler.py /usr/local/lib/updates-monitor/scheduler.py
 install -m 0755 updates-monitor /usr/local/sbin/updates-monitor

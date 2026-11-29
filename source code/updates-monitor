@@ -3,6 +3,12 @@ set -euo pipefail
 [[ $EUID == 0 ]] || { echo 'Wymagane uprawnienia root.' >&2; exit 1; }
 version='0.5.17-2'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
+if [[ $# == 1 && $1 == no-autoupgrade ]]; then
+    exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
+fi
+if [[ $# == 1 && $1 == autoupgrade ]] || [[ $# == 2 && $1 == autoupgrade && $2 == --scheduled ]]; then
+    exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" "${@:2}"
+fi
 if [[ $# == 1 && $1 == status ]]; then
     printf 'UPDATES MONITOR %s  %s\n' "$version" "$(hostname)"
     echo 'Trwa sprawdzanie aktualizacji...'
@@ -104,7 +110,7 @@ PYCODE
     fi
     exit "$result"
 fi
-[[ $# == 2 && $1 == interval ]] || { echo 'Użycie: updates-monitor status | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
+[[ $# == 2 && $1 == interval ]] || { echo 'Użycie: updates-monitor status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
 case "$2" in
     0)
         "$scheduler" enable 0

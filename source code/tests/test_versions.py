@@ -42,28 +42,31 @@ expr=trigger['expression']
 assert 'updates.monitor.version_code)<>{$UPDATES.MONITOR.VERSION.CODE}' in expr
 assert 'updates.monitor.version_code)<{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}' in expr
 assert '{$UPDATES.MONITOR.VERSION.CODE}<{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}' in expr
-latest_expr=next(x['expression'] for x in d['triggers'] if x['name']=='Nowsze wydanie updates-monitor niż skrypt lub szablon')
-assert 'updates.monitor.version_code)<last(/updates-monitor/updates.monitor.latest.version_code)' in latest_expr
-assert '{$UPDATES.MONITOR.VERSION.CODE}<last(/updates-monitor/updates.monitor.latest.version_code)' in latest_expr
+program_trigger=next(x for x in d['triggers'] if x['name']=='Aktualizacja updates-monitor dostępna')
+template_trigger=next(x for x in d['triggers'] if x['name']=='Aktualizacja template dostępna')
+assert program_trigger['event_name']=='Aktualizacja updates-monitor dostępna ({ITEM.VALUE1})'
+assert template_trigger['event_name']=='Aktualizacja template dostępna ({ITEM.VALUE1})'
 assert 'latest.' not in expr
-assert all(x['status']=='DISABLED' for x in d['triggers'] if x['name'] in ['Nowsze wydanie updates-monitor niż skrypt lub szablon','Brak aktualnych danych o najnowszej wersji updates-monitor'])
-# Evaluate the actual exported numeric expression, with no remote version needed when disabled.
-def alarm(agent,template,required,enabled=False,latest=0):
-    numeric=expr.replace('last(/updates-monitor/updates.monitor.version)<>""','1')
-    if enabled: numeric='('+numeric+') or ('+latest_expr.replace('last(/updates-monitor/updates.monitor.latest.version)<>""','1')+')'
+assert all(x['status']=='DISABLED' for x in [program_trigger,template_trigger,next(x for x in d['triggers'] if x['name']=='Brak aktualnych danych o najnowszej wersji updates-monitor')])
+# Evaluate exported expressions for independent program/template updates.
+def alarm(expression,agent,template,required,enabled=False,latest=0):
+    numeric=expression.replace('last(/updates-monitor/updates.monitor.version)<>""','1')
+    numeric=numeric.replace('last(/updates-monitor/updates.monitor.latest.version)<>""','1')
     for token,value in [('last(/updates-monitor/updates.monitor.version_code)',agent),('last(/updates-monitor/updates.monitor.latest.version_code)',latest),('{$UPDATES.MONITOR.VERSION.CODE}',template),('{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}',required),('{$UPDATES.MONITOR.GITHUB.CHECK}',int(enabled))]:
         numeric=numeric.replace(token,str(value))
     numeric=numeric.replace('<>','!=').replace('=1','==1')
     return bool(eval(numeric,{'__builtins__':{}},{}))
 old=code('0.5.16-1');new=code(version);future=code('0.5.18-1')
-assert not alarm(new,new,new)
-assert alarm(old,new,new)
-assert alarm(new,old,new)
-assert alarm(old,old,new)
-assert alarm(old,old,old,True,new)
-assert not alarm(new,new,new,True,old)
-assert not alarm(future,future,new,True,new)
-assert alarm(0,new,new)
+assert not alarm(expr,new,new,new)
+assert alarm(expr,old,new,new)
+assert alarm(expr,new,old,new)
+assert alarm(expr,old,old,new)
+assert alarm(expr,0,new,new)
+for agent,template,expected in [(old,new,(True,False)),(new,old,(False,True)),(old,old,(True,True)),(new,new,(False,False)),(future,future,(False,False))]:
+    actual=tuple(alarm(t['expression'],agent,template,new,True,new) for t in [program_trigger,template_trigger])
+    assert actual==expected,(agent,template,actual)
+    assert not any(alarm(t['expression'],agent,template,new,False,new) for t in [program_trigger,template_trigger])
+assert run('updates.monitor.latest.version',{'tag_name':'v'+version})==json.dumps(version)
 http=items['updates.monitor.latest.raw']
 assert http['status']=='DISABLED' and http['verify_peer']=='YES' and http['verify_host']=='YES'
 assert http['delay']=='1h'

@@ -56,6 +56,7 @@ def build():
     scheduler_service = read('updates-monitor-scheduler.service').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/')
     files = {
         'usr/sbin/updates-monitor': (read('updates-monitor').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/'), 0o755),
+        'usr/lib/updates-monitor/autoupgrade.py': (read('updates-monitor-autoupgrade.py'), 0o755),
         'usr/lib/updates-monitor/check.py': (read('updates-monitor.py'), 0o755),
         'usr/lib/updates-monitor/scheduler.py': (read('updates-monitor-scheduler.py'), 0o755),
         'usr/lib/updates-monitor/install-message.sh': (read('install-message.sh'), 0o644),

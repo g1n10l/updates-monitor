@@ -8,7 +8,7 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ('install.sh', 'install-message.sh', 'updates-monitor', 'updates-monitor.py', 'updates-monitor.8',
+FILES = ('updates-monitor-autoupgrade.py', 'install.sh', 'install-message.sh', 'updates-monitor', 'updates-monitor.py', 'updates-monitor.8',
          'updates-monitor.service', 'updates-monitor-scheduler.py', 'updates-monitor-scheduler.service',
          'updates-monitor.cron', 'zabbix-updates-monitor.json', 'zabbix-updates-monitor-correlation.json',
          'setup-zabbix-correlation.py', 'README.txt')

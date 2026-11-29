@@ -53,5 +53,19 @@ wymaganą wersją. Alarm działa w obu kierunkach. Starszy skrypt bez numeru wer
 jest traktowany jako wersja zero. Nie dotyczy wersji samego serwera Zabbix.
 Opcjonalny odczyt GitHub Releases wymaga dedykowanego tokena Contents: read
 dla prywatnego repozytorium w tajnym makrze UPDATES.MONITOR.GITHUB.TOKEN.
-Należy włączyć pozycje latest.*, oba dodatkowe wyzwalacze GitHuba i ustawić UPDATES.MONITOR.GITHUB.CHECK na 1.
+Należy włączyć pozycje latest.*, trzy dodatkowe wyzwalacze GitHuba i ustawić UPDATES.MONITOR.GITHUB.CHECK na 1.
 Brak danych o wydaniu po dobie wywołuje osobny alarm. Szczegóły w README.md.
+
+AUTOMATYCZNA AKTUALIZACJA PROGRAMU
+
+sudo updates-monitor autoupgrade włącza aktualizację samego programu co 12 godzin,
+o 00:00 i 12:00 czasu hosta, i od razu sprawdza najnowsze stabilne GitHub Release.
+Harmonogram kontroli pakietów systemowych pozostaje bez zmian. Wersje równe lub
+starsze są pomijane. Wymagany jest instalator DEB, RPM lub RUN odpowiadający
+obecnej instalacji i plik .sha256 w zasobach wydania. Suma i format pakietu są
+sprawdzane przed instalacją. Brak plików lub błąd pobierania przerywa instalację.
+Dla prywatnego repozytorium ustaw UPDATES_MONITOR_GITHUB_TOKEN z uprawnieniem
+Contents: read i przekaż zmienną przez sudo --preserve-env=UPDATES_MONITOR_GITHUB_TOKEN.
+Token zostaje zapisany w /etc/updates-monitor/github-token, root:root, tryb 600.
+Wyłączenie: sudo updates-monitor no-autoupgrade.
+Log: /var/log/updates-monitor-autoupgrade.log. Szablon importuj do Zabbixa osobno.

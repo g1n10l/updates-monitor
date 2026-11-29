@@ -18,6 +18,7 @@ Monitor current regular, security and kernel update candidates using DNF.
 %install
 install -Dm755 updates-monitor %{buildroot}%{_sbindir}/updates-monitor
 install -Dm755 check.py %{buildroot}%{_libexecdir}/updates-monitor/check.py
+install -Dm755 autoupgrade.py %{buildroot}%{_libexecdir}/updates-monitor/autoupgrade.py
 install -Dm755 scheduler.py %{buildroot}%{_libexecdir}/updates-monitor/scheduler.py
 install -Dm644 install-message.sh %{buildroot}%{_libexecdir}/updates-monitor/install-message.sh
 install -Dm644 updates-monitor.service %{buildroot}%{_unitdir}/updates-monitor.service
@@ -61,6 +62,7 @@ updates_monitor_install_message
 
 %preun
 if [ "$1" -eq 0 ]; then
+    rm -f /etc/cron.d/updates-monitor-autoupgrade /etc/updates-monitor/github-token
     if [ -d /run/systemd/system ]; then systemctl stop updates-monitor-scheduler.service updates-monitor.service || :; fi
     for config in /etc/zabbix/zabbix_agentd.conf /etc/zabbix/zabbix_agent2.conf; do
         [ -f "$config" ] || continue
