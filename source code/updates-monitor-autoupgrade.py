@@ -50,7 +50,9 @@ def credential(persist=True):
 
 
 def enable_schedule(kind):
-    cli = '/usr/local/sbin/updates-monitor' if kind == 'run' else '/usr/sbin/updates-monitor'
+    if kind not in ('deb', 'rpm'):
+        raise ValueError(tr('Obsługiwane są wyłącznie pakiety DEB i RPM.'))
+    cli = '/usr/sbin/updates-monitor'
     atomic_write(CRON_FILE, 'SHELL=/bin/sh\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\n'
                  '0 */12 * * * root ' + cli + ' auto-upgrade --scheduled >> /var/log/updates-monitor-autoupgrade.log 2>&1\n', 0o644)
     subprocess.run(['systemctl', 'enable', '--now', 'crond.service' if kind == 'rpm' else 'cron.service'], check=True)
@@ -99,8 +101,6 @@ def command(args):
 
 def installation_kind():
     directory = Path(__file__).resolve().parent
-    if directory == Path('/usr/local/lib/updates-monitor'):
-        return 'run'
     if directory == Path('/usr/libexec/updates-monitor'):
         return 'rpm'
     if directory == Path('/usr/lib/updates-monitor'):
@@ -153,6 +153,8 @@ def check_status(current):
 
 
 def upgrade(current, kind, token):
+    if kind not in ('deb', 'rpm'):
+        raise ValueError(tr('Obsługiwane są wyłącznie pakiety DEB i RPM.'))
     release = latest_release(token)
     tag = release['tag_name']
     latest = version(tag)
@@ -161,8 +163,7 @@ def upgrade(current, kind, token):
         return
     target = '%d.%d.%d-%d' % latest
     names = {'deb': 'updates-monitor_%s_all.deb' % target,
-             'rpm': 'updates-monitor-%s.noarch.rpm' % target,
-             'run': 'updates-monitor-%s-installer.run' % target}
+             'rpm': 'updates-monitor-%s.noarch.rpm' % target}
     name = names[kind]
     assets = release.get('assets', [])
 
@@ -193,10 +194,6 @@ def upgrade(current, kind, token):
             if fields != 'updates-monitor %s noarch' % target:
                 raise ValueError(tr('Niezgodna nazwa, wersja lub architektura pakietu RPM.'))
             install = ['dnf', 'install', '-y', str(package)]
-        else:
-            subprocess.run(['bash', '-n', str(package)], check=True)
-            subprocess.run(['bash', str(package), '--check'], check=True)
-            install = ['bash', str(package)]
         print(tr('Instalowanie updates-monitor %s...') % target, flush=True)
         # The GitHub credential must not reach package maintainer scripts.
         env = dict(os.environ)

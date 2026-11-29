@@ -61,7 +61,7 @@ AUTOMATYCZNA AKTUALIZACJA PROGRAMU
 sudo updates-monitor auto-upgrade włącza aktualizację samego programu co 12 godzin,
 o 00:00 i 12:00 czasu hosta, i od razu sprawdza najnowsze stabilne GitHub Release.
 Harmonogram kontroli pakietów systemowych pozostaje bez zmian. Wersje równe lub
-starsze są pomijane. Wymagany jest instalator DEB, RPM lub RUN odpowiadający
+starsze są pomijane. Wymagany jest instalator DEB lub RPM odpowiadający
 obecnej instalacji i plik .sha256 w zasobach wydania. Suma i format pakietu są
 sprawdzane przed instalacją. Brak plików lub błąd pobierania przerywa instalację.
 Dla prywatnego repozytorium ustaw UPDATES_MONITOR_GITHUB_TOKEN z uprawnieniem

@@ -16,6 +16,7 @@ def tr(message):
 
 
 MESSAGES = {
+ 'Obsługiwane są wyłącznie pakiety DEB i RPM.': 'Only DEB and RPM packages are supported.',
  '\nAUTOMATYCZNA AKTUALIZACJA UPDATES-MONITOR': '\nUPDATES-MONITOR AUTOMATIC UPDATES',
  '  Włączona (codziennie o 00:00 i 12:00)': '  Enabled (daily at 00:00 and 12:00)',
  '  Wyłączona': '  Disabled',
@@ -199,7 +200,6 @@ MESSAGES = {
  'Uruchom instalator przez sudo.': 'Run the installer using sudo.',
  'Uruchom: sudo bash install-deb.sh [ścieżka-do-pakietu.deb]': 'Run: sudo bash install-deb.sh '
                                                                '[path-to-package.deb]',
- 'Uruchom: sudo bash install.sh': 'Run: sudo bash install.sh',
  'Uruchom: updates-monitor auto-upgrade': 'Run: updates-monitor auto-upgrade',
  'Użycie: scheduler.py init|tick|show|enable 0/1|interval wartość': 'Usage: scheduler.py '
                                                                     'init|tick|show|enable 0/1|interval '

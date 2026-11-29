@@ -10,7 +10,6 @@ Run these commands from this directory in an appropriate build environment:
 
 ```sh
 python3 build-deb.py
-python3 build-installer.py
 bash redhat/build-rpm.sh
 ```
 

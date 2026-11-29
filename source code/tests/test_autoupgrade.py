@@ -171,18 +171,32 @@ class Autoupgrade(unittest.TestCase):
             self.assertEqual(m.credential(persist=False), 'test-secret')
             write.assert_not_called()
 
-    def test_rpm_and_run_installers(self):
-        for kind, name in [('rpm', 'updates-monitor-0.5.19-3.noarch.rpm'), ('run', 'updates-monitor-0.5.19-3-installer.run')]:
-            with self.subTest(kind=kind):
-                self.name = name
-                self.release['assets'] = [{'name': asset, 'url': m.API+'/releases/assets/'+str(i)} for i, asset in enumerate([name, name+'.sha256'])]
-                self.checksum = (hashlib.sha256(self.payload).hexdigest()+'  '+name).encode()
-                with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'command', return_value='updates-monitor 0.5.19-3 noarch'), patch.object(m.subprocess, 'run') as run:
+    def test_rpm_installer(self):
+        name = 'updates-monitor-0.5.19-3.noarch.rpm'
+        self.release['assets'] = [{'name': asset, 'url': m.API+'/releases/assets/'+str(i)} for i, asset in enumerate([name, name+'.sha256'])]
+        self.checksum = (hashlib.sha256(self.payload).hexdigest()+'  '+name).encode()
+        with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'command', return_value='updates-monitor 0.5.19-3 noarch'), patch.object(m.subprocess, 'run') as run:
+            m.upgrade('0.5.17-2', 'rpm', '')
+            self.assertEqual(run.call_args.args[0][0], 'dnf')
+
+    def test_unsupported_format_cannot_download_install_or_enable_schedule(self):
+        for kind in ['run', 'unknown']:
+            with self.subTest(kind=kind), patch.object(m, 'download') as download, patch.object(m.subprocess, 'run') as run, patch.object(m, 'atomic_write') as write:
+                with self.assertRaises(ValueError):
                     m.upgrade('0.5.17-2', kind, '')
-                    self.assertEqual(run.call_args.args[0][0], 'dnf' if kind == 'rpm' else 'bash')
-                    if kind == 'run':
-                        self.assertEqual(run.call_args_list[0].args[0][:2], ['bash', '-n'])
-                        self.assertEqual(run.call_args_list[1].args[0][-1], '--check')
+                with self.assertRaises(ValueError):
+                    m.enable_schedule(kind)
+                download.assert_not_called()
+                run.assert_not_called()
+                write.assert_not_called()
+
+    def test_detects_native_package_directories_only(self):
+        for directory,kind in [('/usr/lib/updates-monitor','deb'),('/usr/libexec/updates-monitor','rpm')]:
+            with patch.object(m, '__file__', directory+'/autoupgrade.py'):
+                self.assertEqual(m.installation_kind(),kind)
+        with patch.object(m, '__file__', '/usr/local/lib/updates-monitor/autoupgrade.py'):
+            with self.assertRaises(ValueError):
+                m.installation_kind()
 
 
 if __name__ == '__main__':

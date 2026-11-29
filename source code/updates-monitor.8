@@ -48,7 +48,7 @@ Włącza sprawdzanie i automatyczną aktualizację programu co 12 godzin
 (o 00:00 i 12:00 czasu hosta) oraz od razu sprawdza dostępność wydania.
 Pobiera i instaluje nowsze stabilne wydanie updates-monitor z GitHub Releases.
 Weryfikuje sumę SHA-256 oraz format pakietu przed instalacją.
-Zachowuje sposób instalacji DEB, RPM lub RUN. Nie instaluje starszych wersji.
+Zachowuje sposób instalacji DEB lub RPM. Nie instaluje starszych wersji.
 Dostęp do prywatnego repozytorium wymaga zmiennej
 UPDATES_MONITOR_GITHUB_TOKEN z dedykowanym tokenem Contents: read.
 .TP
@@ -105,8 +105,6 @@ sudo systemctl enable --now cron.service
 sudo /usr/lib/updates-monitor/scheduler.py enable 1
 sudo systemctl start --no-block updates-monitor-scheduler.service
 .fi
-W instalacji RUN ścieżka do scheduler.py
-zaczyna się od /usr/local/lib.
 .PP
 Wynik kontroli przechowywany jest
 w pliku

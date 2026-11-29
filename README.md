@@ -8,7 +8,7 @@ The current software release is **0.5.19-3**. Package checks refresh repository 
 
 There are two package editions with a shared command-line interface, scheduler and Zabbix integration:
 
-- **DEB edition:** Debian and Ubuntu systems using APT, systemd and cron. A RUN installer is also available for these systems.
+- **DEB edition:** Debian and Ubuntu systems using APT, systemd and cron.
 - **RPM edition:** intended primarily for community distributions in the Red Hat family, including **AlmaLinux and Rocky Linux**, and other compatible community derivatives. The current build targets the Enterprise Linux 8/9 environment with **DNF 4**, `dnf-plugins-core`, systemd and cronie. Compatibility with another distribution must be checked against these requirements. Fedora, DNF 5 and every newer Enterprise Linux release are not automatically covered by this target.
 
 The RPM edition provides a DNF backend rather than a separate user workflow. Its intended audience includes administrators who use community Enterprise Linux distributions without a commercial support subscription. This does not imply certification or vendor support.
@@ -36,7 +36,7 @@ The installer places the scanner, scheduler, translation module, CLI, systemd un
 
 If a Zabbix agent configuration is present, the installer adds an include for `/etc/zabbix/updates-monitor/agent.conf` and restarts an already active agent so it can load the new keys. It enables `cron.service` on Debian/Ubuntu or `crond.service` in the RPM edition. It does not install or configure a Zabbix server, create a Zabbix host, or import a template automatically.
 
-A new schedule defaults to **one check per day**. Existing schedule settings are preserved or migrated during an upgrade. The RUN installation has its own installation paths; package installations use the DEB or RPM paths listed below.
+A new schedule defaults to **one check per day**. Existing schedule settings are preserved or migrated during an upgrade. Package installations use the DEB or RPM paths listed below.
 
 ### 2. Cron asks the scheduler what is due
 
@@ -149,7 +149,6 @@ sudo apt-get install ./updates-monitor.deb
 
 Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron. Install and configure Zabbix agent or agent 2 separately for Zabbix monitoring. Ubuntu release detection additionally needs `ubuntu-release-upgrader-core`.
 
-The optional [RUN installer](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-3/updates-monitor-0.5.19-3-installer.run) installs under `/usr/local`; verify it against the [release checksums](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-3/SHA256SUMS) before running it. Use one installation format per host. The DEB installer rejects a detected legacy `/usr/local` scanner rather than overwriting it.
 
 ### Community Red Hat family distributions
 
@@ -165,7 +164,7 @@ RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, uti
 
 ### SELinux
 
-The DEB and RUN installers handle systems with SELinux disabled, permissive or enforcing. Enforcing installations require `semanage` and `restorecon`. A permissive SELinux filesystem left mounted after those tools were removed does not by itself prevent the DEB/RUN installation.
+The DEB installer handles systems with SELinux disabled, permissive or enforcing. Enforcing installations require `semanage` and `restorecon`. A permissive SELinux filesystem left mounted after those tools were removed does not by itself prevent the DEB installation.
 
 The RPM declares SELinux tools as dependencies and uses them when SELinux is present. With a detected Zabbix agent, installation configures the runtime directory as `zabbix_runtime_t`; runtime writers restore file contexts. The installer does not disable SELinux. Actual RPM behavior under enforcing SELinux still needs validation on a target system.
 
@@ -213,9 +212,9 @@ sudo updates-monitor no-auto-upgrade
 
 Automatic updates of the monitor are **disabled by default**. `status` shows this as **Disabled**, in red on a color-capable terminal, with the command to enable them. After opting in, it shows the enabled schedule. Existing opt-in settings are preserved during upgrades.
 
-`auto-upgrade` enables a local self-update schedule at **00:00 and 12:00 in the host timezone**, then checks immediately. It uses the newest stable GitHub Release, skips equal or older versions and preserves the installation format: DEB, RPM or RUN. It preserves the package-check schedule.
+`auto-upgrade` enables a local self-update schedule at **00:00 and 12:00 in the host timezone**, then checks immediately. It uses the newest stable GitHub Release, skips equal or older versions and preserves the installation format: DEB or RPM. It preserves the package-check schedule.
 
-Before installation, the updater downloads the matching checksum and verifies SHA-256. DEB validation includes `dpkg-deb --info`, `--control`, `--extract`, package identity and maintainer-script syntax. RPM validation checks package identity, version and architecture; RUN validation checks shell syntax and archive readability. Missing assets, incorrect checksums or invalid packages stop installation. Concurrent self-updates are blocked.
+Before installation, the updater downloads the matching checksum and verifies SHA-256. DEB validation includes `dpkg-deb --info`, `--control`, `--extract`, package identity and maintainer-script syntax. RPM validation checks package identity, version and architecture. Missing assets, incorrect checksums or invalid packages stop installation. Concurrent self-updates are blocked.
 
 The former `autoupgrade` and `no-autoupgrade` spellings remain accepted for compatibility with existing cron entries. New schedules use `auto-upgrade`.
 
@@ -235,7 +234,7 @@ The repository is public, so normal downloads and host-side release checks do no
 python3 /usr/share/updates-monitor/setup-zabbix-correlation.py --url https://YOUR-ZABBIX/api_jsonrpc.php
 ```
 
-DEB and RPM packages install the helper and templates in `/usr/share/updates-monitor/`. For a RUN installation, use the helper from the extracted installer or [source directory](source%20code/). The helper's `--dry-run` option shows the scoped rule without changing Zabbix. It creates or updates that rule; it does not import the template.
+DEB and RPM packages install the helper and templates in `/usr/share/updates-monitor/`. The helper's `--dry-run` option shows the scoped rule without changing Zabbix. It creates or updates that rule; it does not import the template.
 
 The English and Polish templates share UUIDs, item keys and trigger logic. They are language alternatives of one template, not two independent templates to link simultaneously. Importing the other language updates presentation text on the existing template.
 
@@ -297,9 +296,8 @@ Package-category severities are listed in the workflow above; the remaining enab
 | `/usr/share/updates-monitor/` | DEB/RPM templates, correlation helper and reference agent configuration. |
 | `/usr/lib/updates-monitor/` | DEB runtime modules. |
 | `/usr/libexec/updates-monitor/` | RPM runtime modules. |
-| `/usr/local/lib/updates-monitor/` | RUN runtime modules. |
 
-DEB/RPM install the CLI as `/usr/sbin/updates-monitor`; RUN uses `/usr/local/sbin/updates-monitor`. Check-service state codes are `0` inactive, `1` activating, `2` active, `3` deactivating and `4` failed. Distribution availability codes are `0` no confirmed upgrade, `1` available and `2` unknown/unsupported. Reboot codes are defined in the workflow above.
+DEB/RPM install the CLI as `/usr/sbin/updates-monitor`. Check-service state codes are `0` inactive, `1` activating, `2` active, `3` deactivating and `4` failed. Distribution availability codes are `0` no confirmed upgrade, `1` available and `2` unknown/unsupported. Reboot codes are defined in the workflow above.
 
 ```sh
 journalctl -u updates-monitor.service -n 50 --no-pager
@@ -311,7 +309,7 @@ A successful oneshot may show `inactive`; inspect the exit result, health and la
 
 ### Remove the package
 
-On Debian/Ubuntu, `sudo apt purge updates-monitor` removes the package and its saved schedule. On an RPM system, use `sudo dnf remove updates-monitor`; saved configuration and schedule data may remain. Removing the monitor does not remove its imported Zabbix template or historical events. The RUN installer currently has no bundled uninstaller.
+On Debian/Ubuntu, `sudo apt purge updates-monitor` removes the package and its saved schedule. On an RPM system, use `sudo dnf remove updates-monitor`; saved configuration and schedule data may remain. Removing the monitor does not remove its imported Zabbix template or historical events.
 
 ## Maintenance and documentation
 
@@ -323,7 +321,7 @@ The following table compares implemented behavior. An implemented RPM feature st
 
 | Function | Debian / Ubuntu family | Community Red Hat family: AlmaLinux, Rocky Linux and compatible DNF 4 systems |
 | --- | --- | --- |
-| Installation format | DEB; optional RUN | Experimental, unsigned RPM |
+| Installation format | DEB | Experimental, unsigned RPM |
 | Live installation and operation verified | Debian: yes; Ubuntu: not yet | Not yet |
 | Repository metadata refresh | APT | DNF |
 | Current regular/security/kernel counters | Yes, three disjoint categories | Yes, three disjoint categories |
@@ -348,7 +346,7 @@ The following table compares implemented behavior. An implemented RPM feature st
 | Scan, scheduler, service and freshness alerts | Yes | Yes |
 | Program/template version comparison | Yes | Yes |
 | Optional Zabbix GitHub release alerts | Yes; disabled by default | Yes; disabled by default |
-| Optional monitor self-updates every 12 hours | DEB/RUN format preserved | RPM format preserved |
+| Optional monitor self-updates every 12 hours | DEB format preserved | RPM format preserved |
 | English/Polish CLI, installer messages and manuals | Yes | Yes |
 | Installs monitored operating system updates | No | No |
 | Performs distribution migrations or host reboots | No | No |

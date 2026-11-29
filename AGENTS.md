@@ -24,3 +24,8 @@ W historii projektu pliki pobrane z podglądu GitHuba zawierały HTML zamiast DE
 - Przy wydaniu aktualizuj spójnie source code/VERSION, stałą VERSION w obu skryptach, wersję CLI, pakietów, vendor szablonu i makra wersji oraz wersji minimalnej. Test tests/test_versions.py sprawdza ich zgodność i porównanie obu kierunków.
 - Wersja programu z rewizją ma być w pierwszym wierszu podsumowania. Nie przywracaj pozycji Razem.
 - Nie umieszczaj tokenów GitHuba w plikach eksportowanego szablonu ani repozytorium. Odczyt prywatnych wydań jest wyłączony do skonfigurowania dedykowanego tokena tylko do odczytu.
+
+# Obsługiwane formaty instalatorów
+
+- Utrzymuj i publikuj wyłącznie pakiety DEB i RPM oraz pomocnicze archiwa DEB.
+- Nie przywracaj formatu RUN, jego generatora, plików `.run` ani obsługi tego formatu w automatycznej aktualizacji.

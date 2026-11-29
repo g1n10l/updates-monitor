@@ -71,12 +71,6 @@ usunąć starą instalację. Usuwanie pakietu:
   sudo apt remove updates-monitor
   sudo apt purge updates-monitor
 
-INSTALATOR RUN:
-  sudo bash updates-monitor-installer.run
-  bash updates-monitor-installer.run --check
-  bash updates-monitor-installer.run --extract /tmp/updates-monitor-pliki
-
-Aby zbudować instalator RUN w katalogu źródłowym: python3 build-installer.py.
 Plik man po instalacji jest dostępny przez: man updates-monitor.
 
 3. OBSŁUGA
@@ -113,7 +107,6 @@ Wcześniej wyłączony harmonogram można ponownie włączyć ręcznie:
   sudo systemctl enable --now cron.service
   sudo /usr/lib/updates-monitor/scheduler.py enable 1
   sudo systemctl start --no-block updates-monitor-scheduler.service
-W instalacji RUN zamiast /usr/lib należy użyć /usr/local/lib.
 
 4. ZABBIX
 
@@ -181,7 +174,7 @@ AUTOMATYCZNA AKTUALIZACJA PROGRAMU
 sudo updates-monitor auto-upgrade włącza aktualizację samego programu co 12 godzin,
 o 00:00 i 12:00 czasu hosta, i od razu sprawdza najnowsze stabilne GitHub Release.
 Harmonogram kontroli pakietów systemowych pozostaje bez zmian. Wersje równe lub
-starsze są pomijane. Wymagany jest instalator DEB, RPM lub RUN odpowiadający
+starsze są pomijane. Wymagany jest instalator DEB lub RPM odpowiadający
 obecnej instalacji i plik .sha256 w zasobach wydania. Suma i format pakietu są
 sprawdzane przed instalacją. Brak plików lub błąd pobierania przerywa instalację.
 Dla prywatnego repozytorium ustaw UPDATES_MONITOR_GITHUB_TOKEN z uprawnieniem

@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 /install/updates-monitor_0.1.0-1_all.deb*
+
+# Published installers use native DEB/RPM packages only.
+/install/*.run
+/install/*.run.sha256
