@@ -1,7 +1,22 @@
 #!/bin/bash
 set -euo pipefail
-[[ $EUID == 0 ]] || { echo 'Wymagane uprawnienia root.' >&2; exit 1; }
-version='0.5.18-1'
+upmon_message() {
+    upmon_locale=${UPDATES_MONITOR_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}}
+    case "$upmon_locale" in pl|pl_*|pl-*|pl.*) upmon_text=$1 ;; *) upmon_text=$2 ;; esac
+    shift 2
+    printf "$upmon_text\n" "$@"
+}
+if [[ ${1:-} == --lang ]]; then
+    [[ $# -ge 2 && ( $2 == en || $2 == pl ) ]] || { echo 'Usage: updates-monitor --lang en|pl COMMAND' >&2; exit 2; }
+    export UPDATES_MONITOR_LANG=$2
+    shift 2
+fi
+if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
+    upmon_message 'Użycie: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}'
+    exit 0
+fi
+[[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
+version='0.5.19-1'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-autoupgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
@@ -11,11 +26,11 @@ if [[ $# == 1 && $1 == autoupgrade ]] || [[ $# == 2 && $1 == autoupgrade && $2 =
 fi
 if [[ $# == 1 && $1 == status ]]; then
     printf 'UPDATES MONITOR %s  %s\n' "$version" "$(hostname)"
-    echo 'Trwa sprawdzanie aktualizacji...'
+    upmon_message 'Trwa sprawdzanie aktualizacji...' 'Checking for updates...'
     result=0
     service_failed=0
     if ! systemctl start updates-monitor.service; then
-        echo 'Kontrola nie powiodła się. Szczegóły: journalctl -u updates-monitor.service -n 50 --no-pager' >&2
+        upmon_message 'Kontrola nie powiodła się. Szczegóły: journalctl -u updates-monitor.service -n 50 --no-pager' 'The check failed. Details: journalctl -u updates-monitor.service -n 50 --no-pager' >&2
         result=1
         service_failed=1
     fi
@@ -32,6 +47,8 @@ import datetime
 import json
 import socket
 import sys
+sys.path.insert(0, '/usr/local/lib/updates-monitor')
+from updates_monitor_i18n import tr
 
 def read_json(value):
     try:
@@ -47,50 +64,50 @@ try:
         data = json.load(f)
     counts = [data[k] for k in ('regular', 'security', 'kernel_security')]
     if any(type(n) is not int or n < 0 for n in counts):
-        raise ValueError('nieprawidłowe liczniki')
+        raise ValueError(tr('nieprawidłowe liczniki'))
     ts = int(data.get('checked_at', 0))
-    checked = datetime.datetime.fromtimestamp(ts).astimezone().strftime('%d.%m.%Y %H:%M %Z') if ts else 'brak'
+    checked = datetime.datetime.fromtimestamp(ts).astimezone().strftime('%d.%m.%Y %H:%M %Z') if ts else tr('brak')
     valid = data.get('valid') == 1
 except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
-    print('Nie można odczytać wyniku:', exc, file=sys.stderr)
+    print(tr('Nie można odczytać wyniku:'), exc, file=sys.stderr)
     sys.exit(1)
-print('\nPODSUMOWANIE')
+print(tr('\nPODSUMOWANIE'))
 print('-----------------------------------------------')
-print('Ostatnia kontrola: ' + checked)
-print('Wynik kontroli:    ' + ('poprawny' if valid else 'nieaktualny'))
-print('\nPAKIETY DO ZAINSTALOWANIA')
-for label, count in zip(('Regularne', 'Bezpieczeństwa', 'Kernel'), counts):
+print(tr('Ostatnia kontrola: ') + checked)
+print(tr('Wynik kontroli:    ') + (tr('poprawny') if valid else tr('nieaktualny')))
+print(tr('\nPAKIETY DO ZAINSTALOWANIA'))
+for label, count in zip((tr('Regularne'), tr('Bezpieczeństwa'), tr('Kernel')), counts):
     print('  {:20} {}'.format(label + ':', count))
-print('\nDYSTRYBUCJA / DIST-UPGRADE')
-print('  Obecna:    ' + (data.get('dist_upgrade_current') or 'nieznana'))
+print(tr('\nDYSTRYBUCJA / DIST-UPGRADE'))
+print(tr('  Obecna:    ') + (data.get('dist_upgrade_current') or tr('nieznana')))
 dist = data.get('dist_upgrade_available', 2)
 if not valid:
-    print('  Stan:      wynik nieaktualny')
+    print(tr('  Stan:      wynik nieaktualny'))
 elif dist == 1:
-    print('  Stan:      dostępna aktualizacja dystrybucji')
-    print('  Docelowa:  ' + data.get('dist_upgrade_target', 'nieznana'))
+    print(tr('  Stan:      dostępna aktualizacja dystrybucji'))
+    print(tr('  Docelowa:  ') + data.get('dist_upgrade_target', tr('nieznana')))
 elif dist == 0:
-    print('  Stan:      brak nowszego wydania')
+    print(tr('  Stan:      brak nowszego wydania'))
 else:
-    print('  Stan:      nieznany')
+    print(tr('  Stan:      nieznany'))
     if data.get('dist_upgrade_error'):
-        print('  Powód:     ' + data['dist_upgrade_error'])
+        print(tr('  Powód:     ') + data['dist_upgrade_error'])
 values = [reboot.get('reboot_required'), reboot.get('kernel_update_pending')]
-print('\nRESTART')
+print(tr('\nRESTART'))
 if 1 in values:
-    message = 'wymagany restart systemu'
+    message = tr('wymagany restart systemu')
     if color == '1':
         message = '\033[5;31m' + message + '\033[0m'
     print('  ' + message)
 elif values == [0, 0]:
-    print('  Restart niewymagany')
+    print(tr('  Restart niewymagany'))
 else:
-    print('  Stan nieznany')
-print('\nHARMONOGRAM')
-print('  Stan:       ' + ('włączony' if schedule.get('enabled') is True else 'wyłączony' if schedule.get('enabled') is False else 'nieznany'))
-print('  Interwał:   ' + str(schedule.get('interval', 'nieznany')))
-print('  Cron:       ' + cron + ' (autostart: ' + cron_enabled + ')')
-print('  Usługa:     ' + service)
+    print(tr('  Stan nieznany'))
+print(tr('\nHARMONOGRAM'))
+print(tr('  Stan:       ') + (tr('włączony') if schedule.get('enabled') is True else tr('wyłączony') if schedule.get('enabled') is False else tr('nieznany')))
+print(tr('  Interwał:   ') + str(schedule.get('interval', tr('nieznany'))))
+print(tr('  Cron:       ') + cron + tr(' (autostart: ') + cron_enabled + ')')
+print(tr('  Usługa:     ') + service)
 if not valid:
     sys.exit(1)
 PYCODE
@@ -102,29 +119,29 @@ PYCODE
     fi
     if [[ $service_failed == 1 ]]; then
         echo
-        echo 'Ostatnie błędy usługi (do 10 wpisów z journalctl, także z poprzednich uruchomień):'
+        upmon_message 'Ostatnie błędy usługi (do 10 wpisów z journalctl, także z poprzednich uruchomień):' 'Recent service errors (up to 10 journalctl entries, including previous runs):'
         if log=$(journalctl -u updates-monitor.service -p err -n 10 --no-pager --quiet -o short-iso 2>&1); then
-            if [[ -n $log ]]; then printf '%s\n' "$log"; else echo 'Brak zapisanych błędów.'; fi
+            if [[ -n $log ]]; then printf '%s\n' "$log"; else upmon_message 'Brak zapisanych błędów.' 'No errors recorded.'; fi
         else
-            echo 'Nie można odczytać dziennika usługi.' >&2
+            upmon_message 'Nie można odczytać dziennika usługi.' 'Cannot read the service journal.' >&2
             [[ -z $log ]] || printf '%s\n' "$log" >&2
             result=1
         fi
     fi
     exit "$result"
 fi
-[[ $# == 2 && $1 == interval ]] || { echo 'Użycie: updates-monitor status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
+[[ $# == 2 && $1 == interval ]] || { upmon_message 'Użycie: updates-monitor status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' 'Usage: updates-monitor [--lang en|pl] status | autoupgrade | no-autoupgrade | interval {0|2h|6h|12h|1D|5D|10D|15D|30D}' >&2; exit 2; }
 case "$2" in
     0)
         "$scheduler" enable 0
         systemctl start --no-block updates-monitor-scheduler.service
-        echo 'Automatyczne sprawdzanie aktualizacji wyłączone.'
+        upmon_message 'Automatyczne sprawdzanie aktualizacji wyłączone.' 'Automatic update checks disabled.'
         ;;
     2h|6h|12h|1D|5D|10D|15D|30D)
         "$scheduler" interval "$2"
         "$scheduler" enable 1
         systemctl start --no-block updates-monitor-scheduler.service
-        echo "Automatyczne sprawdzanie włączone. Interwał: $2"
+        upmon_message 'Automatyczne sprawdzanie włączone. Interwał: %s' 'Automatic update checks enabled. Interval: %s' "$2"
         ;;
-    *) echo 'Nieobsługiwany interwał.' >&2; exit 2 ;;
+    *) upmon_message 'Nieobsługiwany interwał.' 'Unsupported interval.' >&2; exit 2 ;;
 esac

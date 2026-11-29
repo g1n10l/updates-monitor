@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Sprawdza aktualizacje APT; nie instaluje pakietów."""
+"""Check APT updates without installing packages."""
 import json
 import os
 from pathlib import Path
@@ -8,13 +8,14 @@ import shlex
 import shutil
 import subprocess
 import sys
+from updates_monitor_i18n import tr
 import tempfile
 import time
 import urllib.request
 
 import apt
 
-VERSION = '0.5.18-1'
+VERSION = '0.5.19-1'
 STATE = Path('/run/updates-monitor/state.json')
 EMPTY = {'monitor_version': VERSION, 'regular': 0, 'security': 0, 'kernel_security': 0, 'valid': 0, 'checked_at': 0}
 KERNEL = re.compile(r'^linux-(image|headers|modules|modules-extra|signed-image|unsigned|tools|cloud-tools|kbuild|libc-dev|generic|virtual|aws|azure|gcp|kvm|oem|raspi|lowlatency|hwe)(-|$)')
@@ -68,13 +69,13 @@ def debian_release(suite):
         header = response.read(65536).decode('utf-8')
     values = dict(line.split(': ', 1) for line in header.splitlines() if ': ' in line)
     if values.get('Origin') != 'Debian' or values.get('Suite') != suite:
-        raise ValueError('Nieprawidłowe metadane wydania Debiana')
+        raise ValueError(tr('Nieprawidłowe metadane wydania Debiana'))
     version = values.get('Version', '')
     if not re.fullmatch(r'[0-9]+(?:[.][0-9]+)*', version):
-        raise ValueError('Brak numeru stabilnego wydania Debiana')
+        raise ValueError(tr('Brak numeru stabilnego wydania Debiana'))
     codename = values.get('Codename', '')
     if not re.fullmatch(r'[a-z]+', codename):
-        raise ValueError('Brak nazwy wydania Debiana')
+        raise ValueError(tr('Brak nazwy wydania Debiana'))
     return int(version.split('.')[0]), codename
 
 
@@ -90,7 +91,7 @@ def distribution_status():
         result['dist_upgrade_current'] = release.get('PRETTY_NAME', '') or distro + ' ' + current
         if distro == 'debian':
             if not re.fullmatch(r'[0-9]+(?:[.][0-9]+)*', current):
-                raise ValueError('Nieznana wersja Debiana')
+                raise ValueError(tr('Nieznana wersja Debiana'))
             installed = int(current.split('.')[0])
             latest, codename = debian_release('stable')
             if latest <= installed:
@@ -100,13 +101,13 @@ def distribution_status():
                 if latest != installed + 1:
                     target, codename = debian_release('oldstable')
                 if target != installed + 1:
-                    raise ValueError('Brak potwierdzonej ścieżki do następnego wydania Debiana')
+                    raise ValueError(tr('Brak potwierdzonej ścieżki do następnego wydania Debiana'))
                 result.update(dist_upgrade_available=1,
                               dist_upgrade_target='Debian ' + str(target) + ' (' + codename + ')')
         elif distro == 'ubuntu':
             tool = shutil.which('do-release-upgrade')
             if not tool:
-                raise ValueError('Brak do-release-upgrade z pakietu ubuntu-release-upgrader-core')
+                raise ValueError(tr('Brak do-release-upgrade z pakietu ubuntu-release-upgrader-core'))
             check = subprocess.run([tool, '-c'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    universal_newlines=True, timeout=90,
                                    env=dict(os.environ, LC_ALL='C', LANGUAGE='C'))
@@ -117,9 +118,9 @@ def distribution_status():
             elif check.returncode in (0, 1) and re.search(r'^No new release found[.]?$', output, re.M) and not check.stderr.strip() and not re.search(r'failed|error|unable', output, re.I):
                 result['dist_upgrade_available'] = 0
             else:
-                raise ValueError('Nie można potwierdzić dostępności wydania Ubuntu: ' + output.strip()[:300])
+                raise ValueError(tr('Nie można potwierdzić dostępności wydania Ubuntu: ') + output.strip()[:300])
         else:
-            raise ValueError('Wykrywanie aktualizacji dystrybucji obsługuje Debian i Ubuntu')
+            raise ValueError(tr('Wykrywanie aktualizacji dystrybucji obsługuje Debian i Ubuntu'))
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         result['dist_upgrade_error'] = str(exc)[:400]
     return result
@@ -154,7 +155,7 @@ if __name__ == '__main__':
     try:
         result = check()
     except Exception as exc:
-        print('Błąd kontroli aktualizacji:', exc, file=sys.stderr)
+        print(tr('Błąd kontroli aktualizacji:'), exc, file=sys.stderr)
         try:
             result = json.loads(STATE.read_text(encoding='utf-8'))
         except (OSError, ValueError):

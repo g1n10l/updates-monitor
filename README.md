@@ -49,11 +49,11 @@ Checks use package repository metadata. Timely results require repository access
 
 This repository is public. The download commands use `curl` and require no GitHub account or token.
 
-Download the [DEB package, version 0.5.17-2](install/updates-monitor_0.5.18-1_all.deb). The commands below stop on a download or checksum failure.
+Download the [DEB package, version 0.5.19-1](install/updates-monitor_0.5.19-1_all.deb). The commands below stop on a download or checksum failure.
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.18-1_all.deb &&
-echo 'e4d25e74145ff2078e63168de8befdba82c31c57d00af9bdea3c6f3a9785efb5  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-1_all.deb &&
+echo '8f23afaa295dbe14c44011b4624183d803b56ac79114f3c342e78fb8f420b979  updates-monitor.deb' | sha256sum -c - &&
 sudo dpkg -i updates-monitor.deb
 ```
 
@@ -73,12 +73,12 @@ sudo apt purge updates-monitor
 
 ### Red Hat family
 
-The [RPM package, version 0.5.17-2](install/updates-monitor-0.5.17-2.noarch.rpm), is experimental. It has not been verified on a running RHEL system and is unsigned.
+The [RPM package, version 0.5.19-1](install/updates-monitor-0.5.19-1.noarch.rpm), is experimental. It has not been verified on a running RHEL system and is unsigned.
 
 ```sh
-curl -fL -o updates-monitor-0.5.17-2.noarch.rpm https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor-0.5.17-2.noarch.rpm &&
-echo 'c56bfb3625c7ab026506f466bbd0ceccb658870d37075c03b0d934671284e680  updates-monitor-0.5.17-2.noarch.rpm' | sha256sum -c - &&
-sudo dnf install updates-monitor-0.5.17-2.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-1.noarch.rpm https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor-0.5.19-1.noarch.rpm &&
+echo '8fd7bd6f9815fd43f3af28d73a94f9b30f68a3bee3359d3555c444aa5d126f77  updates-monitor-0.5.19-1.noarch.rpm' | sha256sum -c - &&
+sudo dnf install updates-monitor-0.5.19-1.noarch.rpm
 ```
 
 To remove it, run `sudo dnf remove updates-monitor`. Configuration and schedule files may remain after removing the RPM.
@@ -199,3 +199,30 @@ Downloads use authenticated GitHub asset API URLs and require the matching `.sha
 The cron entry is `/etc/cron.d/updates-monitor-autoupgrade`; run `sudo updates-monitor no-autoupgrade` to disable automatic self-updates. Scheduled output goes to `/var/log/updates-monitor-autoupgrade.log`. Concurrent self-updates are blocked. The command updates the monitor on this host; import the new template into Zabbix separately.
 
 `sudo updates-monitor status` also checks the newest stable GitHub Release and displays the installed and available monitor versions. A newer release produces `Aktualizacja updates-monitor dostępna (VERSION)`. This check does not install anything or enable self-updates. It reads the same local token or environment variable as autoupgrade, without saving the supplied token. Failed checks display an unknown version status and cause a nonzero exit status while retaining the system package summary.
+
+## Language
+
+English and Polish are supported from version 0.5.19-1. Polish locales use
+Polish; C, POSIX and other locales use English. Selection follows
+`UPDATES_MONITOR_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`.
+Use `--lang` before the command to override the language for one invocation:
+
+```sh
+sudo updates-monitor --lang en status
+sudo updates-monitor --lang pl status
+sudo updates-monitor --lang en interval 6h
+sudo env UPDATES_MONITOR_LANG=en updates-monitor autoupgrade
+man -L en updates-monitor
+man -L pl updates-monitor
+```
+
+The man page language follows the man command's locale. English is the default
+page; Polish is installed under `man/pl/man8`. `--lang` controls the program,
+not the man command. Installer messages also honor `UPDATES_MONITOR_LANG`.
+
+For English Zabbix item names, alerts and value maps, import
+`zabbix-updates-monitor.en.json` from the package's `/usr/share/updates-monitor/`
+directory. This is an alternative translation of the same template, with the
+same UUIDs, item keys and trigger expressions. Importing it updates presentation
+text in an existing linked template. The Polish export remains available.
+The program's language does not change Zabbix presentation automatically.

@@ -6,7 +6,7 @@ systemd, dnf, cronie, python3 i util-linux. Nie instaluje agenta Zabbix.
 Budowanie na systemie docelowym z pakietem rpm-build:
   ./redhat/build-rpm.sh
 Instalacja i usunięcie powstałego pakietu:
-  sudo dnf install ./../install/updates-monitor-0.5.18-1.noarch.rpm
+  sudo dnf install ./../install/updates-monitor-0.5.19-1.noarch.rpm
   sudo dnf remove updates-monitor
 
 Polecenia: sudo updates-monitor status oraz sudo updates-monitor interval 1D.
@@ -69,3 +69,18 @@ Contents: read i przekaż zmienną przez sudo --preserve-env=UPDATES_MONITOR_GIT
 Token zostaje zapisany w /etc/updates-monitor/github-token, root:root, tryb 600.
 Wyłączenie: sudo updates-monitor no-autoupgrade.
 Log: /var/log/updates-monitor-autoupgrade.log. Szablon importuj do Zabbixa osobno.
+
+JĘZYK POLSKI I ANGIELSKI
+
+Wybór języka: UPDATES_MONITOR_LANG, LC_ALL, LC_MESSAGES, LANG (w tej kolejności).
+Polskie ustawienia wybierają polski; C, POSIX i pozostałe angielski.
+Wymuszenie dla jednego polecenia:
+  sudo updates-monitor --lang en status
+  sudo updates-monitor --lang pl status
+Strony podręcznika:
+  man -L en updates-monitor
+  man -L pl updates-monitor
+Język man wybiera man, niezależnie od --lang programu.
+Angielski eksport szablonu Zabbixa: zabbix-updates-monitor.en.json.
+To alternatywne tłumaczenie tego samego szablonu; import zmienia jego opisy,
+ale zachowuje UUID, klucze, wyrażenia i powiązania. Nie jest importowany automatycznie.

@@ -15,7 +15,7 @@
         "description": "Bieżące pakiety do zainstalowania. Kategorie regularne, bezpieczeństwa i kernela są rozłączne; ich suma odpowiada planowi APT full-upgrade. Powtórna kontrola tych samych pakietów nie zwiększa liczby.",
         "vendor": {
           "name": "G1n10L",
-          "version": "0.5.18-1"
+          "version": "0.5.19-1"
         },
         "groups": [
           {
@@ -681,17 +681,17 @@
         "macros": [
           {
             "macro": "{$UPDATES.MONITOR.VERSION}",
-            "value": "0.5.18-1",
+            "value": "0.5.19-1",
             "description": "Wersja tego szablonu, aktualizowana razem z programem."
           },
           {
             "macro": "{$UPDATES.MONITOR.VERSION.CODE}",
-            "value": "5018001",
+            "value": "5019001",
             "description": "Numeryczna wersja szablonu, również rewizja pakietu."
           },
           {
             "macro": "{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}",
-            "value": "5018001",
+            "value": "5019001",
             "description": "Minimalna wymagana wersja obu stron, aktualizowana przy wydaniu."
           },
           {

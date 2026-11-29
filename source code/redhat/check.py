@@ -6,10 +6,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from updates_monitor_i18n import tr
 import tempfile
 import time
 
-VERSION = '0.5.18-1'
+VERSION = '0.5.19-1'
 STATE = Path('/run/updates-monitor/state.json')
 EMPTY = {'monitor_version': VERSION, 'regular': 0, 'security': 0, 'kernel_security': 0, 'valid': 0, 'checked_at': 0}
 KERNEL = re.compile(r'^kernel(?:-|$)')
@@ -28,7 +29,7 @@ def candidates(output):
     for line in output.splitlines():
         line = line.strip()
         if not PACKAGE.fullmatch(line):
-            raise ValueError('Nieoczekiwany wynik DNF: ' + line)
+            raise ValueError(tr('Nieoczekiwany wynik DNF: ') + line)
         result.add(line)
     return result
 
@@ -43,7 +44,7 @@ def check():
     return {'monitor_version': VERSION, 'regular': len(all_updates - security - kernel), 'security': len(security - kernel),
                        'kernel_security': len(kernel), 'valid': 1, 'checked_at': int(time.time()),
                        'dist_upgrade_available': 2, 'dist_upgrade_current': '',
-                       'dist_upgrade_target': '', 'dist_upgrade_error': 'Wykrywanie wydania dystrybucji obsługuje Debian i Ubuntu',
+                       'dist_upgrade_target': '', 'dist_upgrade_error': tr('Wykrywanie wydania dystrybucji obsługuje Debian i Ubuntu'),
                        'dist_upgrade_checked_at': int(time.time())}
 
 
@@ -68,7 +69,7 @@ if __name__ == '__main__':
     try:
         result = check()
     except Exception as exc:
-        print('Błąd kontroli aktualizacji:', exc, file=sys.stderr)
+        print(tr('Błąd kontroli aktualizacji:'), exc, file=sys.stderr)
         try:
             result = json.loads(STATE.read_text(encoding='utf-8'))
         except (OSError, ValueError):

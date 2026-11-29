@@ -9,6 +9,9 @@ import types
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+import os, sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ['UPDATES_MONITOR_LANG'] = 'pl'
 sys.modules['apt'] = types.SimpleNamespace()
 spec = importlib.util.spec_from_file_location('distribution_check', ROOT / 'updates-monitor.py')
 m = importlib.util.module_from_spec(spec)

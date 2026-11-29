@@ -1,5 +1,5 @@
 Name:           updates-monitor
-Version:        0.5.18
+Version:        0.5.19
 Release:        1%{?dist}
 Summary:        Monitor DNF updates for Zabbix
 License:        Proprietary
@@ -18,6 +18,7 @@ Monitor current regular, security and kernel update candidates using DNF.
 %install
 install -Dm755 updates-monitor %{buildroot}%{_sbindir}/updates-monitor
 install -Dm755 check.py %{buildroot}%{_libexecdir}/updates-monitor/check.py
+install -Dm644 updates_monitor_i18n.py %{buildroot}%{_libexecdir}/updates-monitor/updates_monitor_i18n.py
 install -Dm755 autoupgrade.py %{buildroot}%{_libexecdir}/updates-monitor/autoupgrade.py
 install -Dm755 scheduler.py %{buildroot}%{_libexecdir}/updates-monitor/scheduler.py
 install -Dm644 install-message.sh %{buildroot}%{_libexecdir}/updates-monitor/install-message.sh
@@ -26,7 +27,9 @@ install -Dm644 updates-monitor-scheduler.service %{buildroot}%{_unitdir}/updates
 install -Dm644 updates-monitor.cron %{buildroot}%{_sysconfdir}/cron.d/updates-monitor
 install -Dm644 agent.conf %{buildroot}%{_sysconfdir}/zabbix/updates-monitor/agent.conf
 install -Dm644 agent.conf %{buildroot}%{_datadir}/updates-monitor/agent.conf
-install -Dm644 updates-monitor.8 %{buildroot}%{_mandir}/man8/updates-monitor.8
+install -Dm644 updates-monitor.en.8 %{buildroot}%{_mandir}/man8/updates-monitor.8
+install -Dm644 updates-monitor.8 %{buildroot}%{_mandir}/pl/man8/updates-monitor.8
+install -Dm644 zabbix-updates-monitor.en.json %{buildroot}%{_datadir}/updates-monitor/zabbix-updates-monitor.en.json
 install -Dm644 zabbix-updates-monitor.json %{buildroot}%{_datadir}/updates-monitor/zabbix-updates-monitor.json
 install -Dm644 zabbix-updates-monitor-correlation.json %{buildroot}%{_datadir}/updates-monitor/zabbix-updates-monitor-correlation.json
 install -Dm755 setup-zabbix-correlation.py %{buildroot}%{_datadir}/updates-monitor/setup-zabbix-correlation.py
@@ -92,7 +95,9 @@ fi
 %config(noreplace) %{_sysconfdir}/cron.d/updates-monitor
 %config(noreplace) %{_sysconfdir}/zabbix/updates-monitor/agent.conf
 %{_mandir}/man8/updates-monitor.8*
+%{_mandir}/pl/man8/updates-monitor.8*
 %{_datadir}/updates-monitor/zabbix-updates-monitor.json
+%{_datadir}/updates-monitor/zabbix-updates-monitor.en.json
 %{_datadir}/updates-monitor/zabbix-updates-monitor-correlation.json
 %{_datadir}/updates-monitor/setup-zabbix-correlation.py
 %{_datadir}/updates-monitor/agent.conf

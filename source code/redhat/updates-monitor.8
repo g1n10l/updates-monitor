@@ -108,3 +108,16 @@ Pierwszy wiersz pokazuje zainstalowaną wersję programu z rewizją pakietu.
 Pozycja Razem została usunięta. Wyzwalacz zgłasza starszy skrypt lub starszy
 szablon oraz wersję poniżej wymaganej. Sprawdzanie najnowszego wydania GitHuba
 jest opcjonalne i wymaga tokena tylko do odczytu prywatnego repozytorium.
+
+.SH JĘZYK
+Program obsługuje język polski i angielski. Wybór następuje według
+UPDATES_MONITOR_LANG, LC_ALL, LC_MESSAGES i LANG, w tej kolejności.
+Polskie ustawienia wybierają polski; C, POSIX i pozostałe ustawienia angielski.
+Opcja --lang en|pl przed poleceniem nadpisuje wybór dla danego uruchomienia.
+.nf
+sudo updates-monitor --lang en status
+sudo updates-monitor --lang pl status
+man -L en updates-monitor
+man -L pl updates-monitor
+.fi
+Język strony man zależy od ustawień man, a nie od opcji --lang programu.

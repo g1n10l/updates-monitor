@@ -1,0 +1,140 @@
+.TH UPDATES-MONITOR 8 "2026-11-29" "updates-monitor 0.5.19-1" "System administration"
+.SH NAME
+updates-monitor \- monitor pending system updates and report them to Zabbix
+.SH SYNOPSIS
+.B sudo updates-monitor
+.RB [ --lang " en|pl" ]
+.B status
+.br
+.B sudo updates-monitor
+.RB [ --lang " en|pl" ]
+.B interval
+.RI { 0 | 2h | 6h | 12h | 1D | 5D | 10D | 15D | 30D }
+.br
+.B sudo updates-monitor
+.RB [ --lang " en|pl" ]
+.B autoupgrade
+.br
+.B sudo updates-monitor
+.RB [ --lang " en|pl" ]
+.B no-autoupgrade
+.br
+.B updates-monitor --help
+.SH DESCRIPTION
+Checks for pending system updates and exposes the result to a Zabbix agent.
+Debian and Ubuntu use APT; the RPM variant uses DNF.
+The normal update check does not install or remove packages.
+.PP
+The summary starts with the installed program version, including its package
+revision. It shows pending regular, security and kernel packages, distribution
+upgrade availability, reboot recommendations, scheduling and service status.
+.PP
+Every successful check counts packages currently waiting to be installed.
+Five pending packages plus three new ones means eight. Checking those same
+eight packages again still reports eight. The three categories do not overlap.
+On Debian and Ubuntu their sum matches the APT full-upgrade plan, including
+new dependencies. Removed and held-back packages are excluded.
+.SH COMMANDS
+.TP
+.B status
+Run an update check and display the summary. A failed check preserves the
+previous package counts and marks them invalid. A successful one-shot service
+may be inactive after it finishes. Return a nonzero status if the update check
+or program-version check fails.
+.TP
+.BI "interval " value
+Set the check interval and enable automatic checks. 1D is the default.
+The value 0 disables automatic checks; manual status checks remain available.
+Cron examines the schedule every minute. The first check after boot is normally
+scheduled after about one minute. On Debian and Ubuntu, package database
+changes schedule another check after APT and dpkg release their locks.
+.TP
+.B autoupgrade
+Enable automatic updates of updates-monitor at 00:00 and 12:00, and check for
+an update immediately. This command installs the monitoring program itself.
+It does not install the pending operating-system updates reported by status.
+Stable GitHub release assets are checked using SHA-256 before installation.
+The installation format (DEB, RPM or RUN) is preserved.
+.TP
+.B no-autoupgrade
+Disable automatic updates of updates-monitor. An update already in progress
+may finish. This does not disable operating-system update monitoring.
+.TP
+.B --help, -h
+Display usage without running a check.
+.SH LANGUAGE
+English and Polish are supported. Language selection follows, in order:
+.BR UPDATES_MONITOR_LANG ,
+.BR LC_ALL ,
+.BR LC_MESSAGES ,
+and
+.BR LANG .
+Polish locales select Polish; C, POSIX and other locales select English.
+.TP
+.B --lang en|pl
+Override language selection for a command. Place this option before the command.
+.TP
+.B UPDATES_MONITOR_LANG=en|pl
+Override the locale for the program, its helper scripts and installer messages.
+.PP
+Examples:
+.nf
+sudo updates-monitor --lang en status
+sudo updates-monitor --lang pl status
+sudo env UPDATES_MONITOR_LANG=en updates-monitor interval 6h
+man -L en updates-monitor
+man -L pl updates-monitor
+.fi
+.PP
+The man page language follows the man command's locale, independently of
+--lang and UPDATES_MONITOR_LANG. English is the default page; Polish is
+installed in the pl locale directory.
+.SH REBOOT STATUS
+A reboot is recommended if the operating system reports it or a newer matching
+kernel image exists in /boot. On Debian and Ubuntu the operating-system signal
+uses /run/reboot-required; on RHEL-compatible systems it uses
+.BR "dnf needs-restarting -r" .
+Unknown or failed checks are not treated as confirmation that no reboot is needed.
+The monitor never reboots a host.
+.SH DISTRIBUTION UPGRADES
+Debian checks official release metadata for the next major release. Ubuntu
+uses do-release-upgrade -c when available. Point releases do not trigger a
+major-release notification. Unknown results do not close existing upgrade
+notifications. The monitor does not change repositories or upgrade the distribution.
+.SH FILES
+.TP
+.I /run/updates-monitor/state.json
+Pending package counts and validity of the last result.
+.TP
+.I /run/updates-monitor/health.json
+Schedule, service and reboot status, refreshed by the scheduler.
+.TP
+.I /etc/updates-monitor/schedule.json
+Saved schedule and interval.
+.TP
+.I /etc/cron.d/updates-monitor
+Monitoring cron jobs.
+.TP
+.I /etc/cron.d/updates-monitor-autoupgrade
+Optional automatic updates of the monitoring program.
+.TP
+.I /etc/updates-monitor/github-token
+Optional GitHub credential, owned by root with permissions 600.
+.TP
+.I /etc/zabbix/updates-monitor/agent.conf
+Keys read by an existing Zabbix agent or agent 2.
+.SH ENVIRONMENT
+.TP
+.B UPDATES_MONITOR_GITHUB_TOKEN
+Optional GitHub credential for private repositories. It is saved in the
+protected token file when enabling automatic program updates and is not
+passed to package maintainer scripts. Public downloads need no token.
+.TP
+.B NO_COLOR
+Disable colored terminal output.
+.SH SEE ALSO
+.BR apt-get (8),
+.BR dnf (8),
+.BR systemctl (1),
+.BR journalctl (1),
+.BR man (1)

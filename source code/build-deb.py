@@ -7,7 +7,7 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-PACKAGE = 'updates-monitor_0.5.18-1_all.deb'
+PACKAGE = 'updates-monitor_0.5.19-1_all.deb'
 
 
 def compressed(data):
@@ -51,10 +51,13 @@ def member(name, data):
 
 
 def build():
+    import runpy
+    runpy.run_path(str(ROOT / 'build-zabbix-en.py'))['build']()
     read = lambda name: (ROOT / name).read_bytes()
     service = read('updates-monitor.service').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/')
     scheduler_service = read('updates-monitor-scheduler.service').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/')
     files = {
+        'usr/lib/updates-monitor/updates_monitor_i18n.py': (read('updates_monitor_i18n.py'), 0o644),
         'usr/sbin/updates-monitor': (read('updates-monitor').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/'), 0o755),
         'usr/lib/updates-monitor/autoupgrade.py': (read('updates-monitor-autoupgrade.py'), 0o755),
         'usr/lib/updates-monitor/check.py': (read('updates-monitor.py'), 0o755),
@@ -63,7 +66,9 @@ def build():
         'lib/systemd/system/updates-monitor.service': (service, 0o644),
         'lib/systemd/system/updates-monitor-scheduler.service': (scheduler_service, 0o644),
         'etc/cron.d/updates-monitor': (read('updates-monitor.cron'), 0o644),
-        'usr/share/man/man8/updates-monitor.8.gz': (compressed(read('updates-monitor.8')), 0o644),
+        'usr/share/man/man8/updates-monitor.8.gz': (compressed(read('updates-monitor.en.8')), 0o644),
+        'usr/share/man/pl/man8/updates-monitor.8.gz': (compressed(read('updates-monitor.8')), 0o644),
+        'usr/share/updates-monitor/zabbix-updates-monitor.en.json': (read('zabbix-updates-monitor.en.json'), 0o644),
         'usr/share/updates-monitor/zabbix-updates-monitor.json': (read('zabbix-updates-monitor.json'), 0o644),
         'usr/share/updates-monitor/setup-zabbix-correlation.py': (read('setup-zabbix-correlation.py'), 0o755),
         'usr/share/updates-monitor/zabbix-updates-monitor-correlation.json': (read('zabbix-updates-monitor-correlation.json'), 0o644),
@@ -91,7 +96,7 @@ def build():
     bundle.write_bytes(tar_bytes({PACKAGE: (package, 0o644),
                                   'install-deb.sh': (read('install-deb.sh'), 0o755),
                                   PACKAGE + '.sha256': ((f'{sha}  {PACKAGE}\n').encode('ascii'), 0o644)}))
-    versioned_bundle = out.parent / 'updates-monitor-0.5.18-1-deb-installer.tar.gz'
+    versioned_bundle = out.parent / 'updates-monitor-0.5.19-1-deb-installer.tar.gz'
     versioned_bundle.write_bytes(bundle.read_bytes())
     bundle_hash = hashlib.sha256(bundle.read_bytes()).hexdigest()
     (out.parent / (bundle.name + '.sha256')).write_text(f'{bundle_hash}  {bundle.name}\n', encoding='ascii')

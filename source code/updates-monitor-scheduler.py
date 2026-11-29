@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from updates_monitor_i18n import tr
 import tempfile
 import time
 
@@ -69,7 +70,7 @@ def atomic(path, content, mode=0o644):
 def load():
     data = json.loads(CONFIG.read_text(encoding='utf-8'))
     if type(data.get('enabled')) is not bool or data.get('interval') not in INTERVALS:
-        raise ValueError('Nieprawidłowa konfiguracja harmonogramu')
+        raise ValueError(tr('Nieprawidłowa konfiguracja harmonogramu'))
     return data
 
 
@@ -84,7 +85,7 @@ def init():
         if interval in LEGACY_INTERVALS:
             data['interval'] = LEGACY_INTERVALS[interval]
             if type(data.get('enabled')) is not bool:
-                raise ValueError('Nieprawidłowa konfiguracja harmonogramu')
+                raise ValueError(tr('Nieprawidłowa konfiguracja harmonogramu'))
             save(data)
         else:
             load()
@@ -124,7 +125,7 @@ def reboot_required():
         if result.returncode == 1 and 'Reboot is required to fully utilize these updates.' in result.stdout:
             return 1
     except (OSError, subprocess.SubprocessError) as exc:
-        print('Nie można sprawdzić restartu:', exc, file=sys.stderr)
+        print(tr('Nie można sprawdzić restartu:'), exc, file=sys.stderr)
     return 2
 
 
@@ -160,7 +161,7 @@ def kernel_update_pending():
             return 2
         return int(ordered[-1] != running)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        print('Nie można porównać wersji kernela:', exc, file=sys.stderr)
+        print(tr('Nie można porównać wersji kernela:'), exc, file=sys.stderr)
         return 2
 
 
@@ -207,7 +208,7 @@ def health(data):
     unit = command('show', 'updates-monitor.service', '--property=ActiveState', '--value').stdout.strip()
     states = {'inactive': 0, 'activating': 1, 'active': 2, 'deactivating': 3, 'failed': 4}
     if unit not in states:
-        raise ValueError('Nieznany stan usługi: ' + unit)
+        raise ValueError(tr('Nieznany stan usługi: ') + unit)
     cron_configured = CRON_FILE.is_file() and any(
         line.lstrip().startswith('* * * * * ') and 'updates-monitor-scheduler.service' in line
         for line in CRON_FILE.read_text().splitlines())
@@ -275,7 +276,7 @@ def tick():
             if signature is not None:
                 atomic(DPKG_SEEN, signature)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            print('Błąd harmonogramu:', exc, file=sys.stderr)
+            print(tr('Błąd harmonogramu:'), exc, file=sys.stderr)
             atomic(HEALTH, json.dumps({'valid': 0, 'scheduler_active': 0, 'service_state': 0,
                                       'service_failed': 0, 'interval_seconds': 0,
                                       'updated_at': int(time.time()), 'reboot_required': 2, 'kernel_update_pending': 2, 'package_scan_current': 0}, separators=(',', ':')))
@@ -306,7 +307,7 @@ def main():
         data['interval'] = args[1]
         save(data)
     else:
-        raise SystemExit('Użycie: scheduler.py init|tick|show|enable 0/1|interval wartość')
+        raise SystemExit(tr('Użycie: scheduler.py init|tick|show|enable 0/1|interval wartość'))
 
 
 if __name__ == '__main__':

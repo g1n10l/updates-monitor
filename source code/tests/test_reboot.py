@@ -9,6 +9,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
+import os, sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ['UPDATES_MONITOR_LANG'] = 'pl'
 spec = importlib.util.spec_from_file_location('scheduler_reboot', root / 'updates-monitor-scheduler.py')
 scheduler = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scheduler)

@@ -1,5 +1,11 @@
 #!/bin/sh
 set -eu
+upmon_message() {
+    upmon_locale=${UPDATES_MONITOR_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}}
+    case "$upmon_locale" in pl|pl_*|pl-*|pl.*) upmon_text=$1 ;; *) upmon_text=$2 ;; esac
+    shift 2
+    printf "$upmon_text\n" "$@"
+}
 [ "${1:-}" = configure ] || exit 0
 found=0
 for config in /etc/zabbix/zabbix_agentd.conf /etc/zabbix/zabbix_agent2.conf; do
@@ -7,7 +13,7 @@ for config in /etc/zabbix/zabbix_agentd.conf /etc/zabbix/zabbix_agent2.conf; do
     found=1
 done
 if [ "$found" -eq 0 ]; then
-    echo 'Brak agenta Zabbix; wyniki nie będą dostępne w Zabbiksie do czasu instalacji i konfiguracji agenta.' >&2
+    upmon_message 'Brak agenta Zabbix; wyniki nie będą dostępne w Zabbiksie do czasu instalacji i konfiguracji agenta.' 'No Zabbix agent; install and configure an agent to make results available in Zabbix.' >&2
 fi
 if [ ! -e /etc/zabbix/updates-monitor/agent.conf ]; then
     install -Dm644 /usr/share/updates-monitor/agent.conf /etc/zabbix/updates-monitor/agent.conf
@@ -17,10 +23,10 @@ if [ -e /sys/fs/selinux/enforce ]; then
     if command -v semanage >/dev/null && command -v restorecon >/dev/null; then
         selinux_tools=1
     elif [ "$(cat /sys/fs/selinux/enforce)" = 1 ]; then
-        echo 'SELinux enforcing wymaga narzędzi semanage i restorecon.' >&2
+        upmon_message 'SELinux enforcing wymaga narzędzi semanage i restorecon.' 'SELinux enforcing requires the semanage and restorecon tools.' >&2
         exit 1
     else
-        echo 'SELinux permissive bez narzędzi; pomijam konfigurację etykiet.' >&2
+        upmon_message 'SELinux permissive bez narzędzi; pomijam konfigurację etykiet.' 'SELinux is permissive and its tools are missing; skipping label configuration.' >&2
     fi
 fi
 if [ "$selinux_tools" -eq 1 ]; then
@@ -47,7 +53,7 @@ if [ -d /run/systemd/system ]; then
         if systemctl is-active --quiet "$unit"; then systemctl restart "$unit"; fi
     done
 else
-    echo 'Systemd nie jest uruchomiony; uruchom cron i agenta po starcie systemu.' >&2
+    upmon_message 'Systemd nie jest uruchomiony; uruchom cron i agenta po starcie systemu.' 'systemd is not running; start cron and the agent after boot.' >&2
 fi
 . /usr/lib/updates-monitor/install-message.sh
 updates_monitor_install_message

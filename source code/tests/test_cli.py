@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                  'valid': 1, 'checked_at': 1793870000}))
     source = (ROOT / 'updates-monitor').read_text().replace('[[ $EUID == 0 ]]', '[[ 1 == 1 ]]')
     source = source.replace('/usr/local/lib/updates-monitor/scheduler.py', str(d / 'scheduler'))
+    source = source.replace("'/usr/local/lib/updates-monitor'", repr(str(ROOT)))
     source = source.replace('/run/updates-monitor/state.json', str(state))
     source = source.replace('/usr/local/lib/updates-monitor/autoupgrade.py', str(d / 'autoupgrade.py'))
     (d / 'autoupgrade.py').write_text('''import os, sys
@@ -22,7 +23,7 @@ print('WERSJA UPDATES-MONITOR')
 if os.environ.get('TEST_VERSION_CHECK_FAIL'):
     print('Stan: nieznany')
     sys.exit(1)
-print('Aktualizacja updates-monitor dostępna (0.5.18-1)')
+print('Aktualizacja updates-monitor dostępna (0.5.19-1)')
 ''')
     (d / 'cli').write_text(source)
     fake = {
@@ -42,7 +43,7 @@ echo 'Przykładowy błąd usługi' ''',
         p = d / name
         p.write_text('#!/bin/bash\n' + body + '\n')
         p.chmod(0o755)
-    env = dict(os.environ, PATH=tmp + ':' + os.environ['PATH'], TEST_LOG=str(d / 'log'), TEST_REBOOT=json.dumps({'reboot_required': 0, 'kernel_update_pending': 0}))
+    env = dict(os.environ, UPDATES_MONITOR_LANG='pl', PATH=tmp + ':' + os.environ['PATH'], TEST_LOG=str(d / 'log'), TEST_REBOOT=json.dumps({'reboot_required': 0, 'kernel_update_pending': 0}))
     for action in ('status',):
         (d / 'log').write_text('')
         result = subprocess.run(['bash', str(d / 'cli'), action], env=env, text=True, capture_output=True)
@@ -51,11 +52,26 @@ echo 'Przykładowy błąd usługi' ''',
         if action == 'status':
             assert 'Interwał:   6h' in result.stdout and 'Cron:       active' in result.stdout
             assert 'Regularne:' in result.stdout and 'Restart niewymagany' in result.stdout
-            assert 'Aktualizacja updates-monitor dostępna (0.5.18-1)' in result.stdout
+            assert 'Aktualizacja updates-monitor dostępna (0.5.19-1)' in result.stdout
             assert 'Razem:' not in result.stdout
             assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip()), result.stdout
             assert 'journalctl' not in lines
             assert not any(line.startswith('scheduler enable') for line in lines)
+    # The explicit command option overrides the environment; all layouts retain counts.
+    for args, override, expected in [(['--lang', 'en', 'status'], 'pl', 'PACKAGES TO INSTALL'),
+                                     (['--lang', 'pl', 'status'], 'en', 'PAKIETY DO ZAINSTALOWANIA'),
+                                     (['status'], 'en', 'PACKAGES TO INSTALL')]:
+        localized = dict(env, UPDATES_MONITOR_LANG=override)
+        current = subprocess.run(['bash', str(d / 'cli')]+args, env=localized, text=True, capture_output=True)
+        assert current.returncode == 0 and expected in current.stdout, current
+        assert current.stdout.splitlines()[0].startswith('UPDATES MONITOR ')
+        if override == 'en' and args == ['status']:
+            assert 'SUMMARY' in current.stdout and 'No reboot required' in current.stdout
+            assert 'Regular:' in current.stdout and 'Security:' in current.stdout
+            assert 'PODSUMOWANIE' not in current.stdout and 'Razem:' not in current.stdout
+    for args in [['--lang'], ['--lang', 'xx', 'status']]:
+        invalid = subprocess.run(['bash', str(d / 'cli')]+args, env=env, capture_output=True, text=True)
+        assert invalid.returncode == 2, invalid
     for available, target, expected in [(1, 'Debian 14 (forky)', 'dostępna aktualizacja dystrybucji'),
                                          (0, '', 'brak nowszego wydania'), (2, '', 'Stan:      nieznany')]:
         payload = json.loads(state.read_text())

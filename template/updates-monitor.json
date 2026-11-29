@@ -15,7 +15,7 @@
         "description": "Bieżące pakiety do zainstalowania. Kategorie regularne, bezpieczeństwa i kernela są rozłączne; ich suma odpowiada planowi APT full-upgrade. Powtórna kontrola tych samych pakietów nie zwiększa liczby.",
         "vendor": {
           "name": "G1n10L",
-          "version": "0.5.17-2"
+          "version": "0.5.19-1"
         },
         "groups": [
           {
@@ -681,17 +681,17 @@
         "macros": [
           {
             "macro": "{$UPDATES.MONITOR.VERSION}",
-            "value": "0.5.17-2",
+            "value": "0.5.19-1",
             "description": "Wersja tego szablonu, aktualizowana razem z programem."
           },
           {
             "macro": "{$UPDATES.MONITOR.VERSION.CODE}",
-            "value": "5017002",
+            "value": "5019001",
             "description": "Numeryczna wersja szablonu, również rewizja pakietu."
           },
           {
             "macro": "{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}",
-            "value": "5017002",
+            "value": "5019001",
             "description": "Minimalna wymagana wersja obu stron, aktualizowana przy wydaniu."
           },
           {
@@ -869,13 +869,23 @@
       },
       {
         "uuid": "4eb933c0292046fc85e738ea352360e1",
-        "name": "Nowsze wydanie updates-monitor niż skrypt lub szablon",
-        "event_name": "Dostępna wersja updates-monitor {ITEM.VALUE1} na {HOST.NAME}",
-        "expression": "last(/updates-monitor/updates.monitor.latest.version)<>\"\" and (last(/updates-monitor/updates.monitor.version_code)<last(/updates-monitor/updates.monitor.latest.version_code) or {$UPDATES.MONITOR.VERSION.CODE}<last(/updates-monitor/updates.monitor.latest.version_code))",
+        "name": "Aktualizacja updates-monitor dostępna",
+        "event_name": "Aktualizacja updates-monitor dostępna ({ITEM.VALUE1})",
+        "expression": "{$UPDATES.MONITOR.GITHUB.CHECK}=1 and last(/updates-monitor/updates.monitor.latest.version)<>\"\" and last(/updates-monitor/updates.monitor.version_code)<last(/updates-monitor/updates.monitor.latest.version_code)",
         "priority": "WARNING",
         "status": "DISABLED",
-        "opdata": "Wydanie: {ITEM.LASTVALUE1}; szablon: {$UPDATES.MONITOR.VERSION}",
-        "description": "Opcjonalny alarm GitHuba. Włącz po skonfigurowaniu dedykowanego tokena oraz włączeniu trzech pozycji latest.*. Sprawdza obie strony także wtedy, gdy ich wersje są równe."
+        "opdata": "Wydanie GitHub: {ITEM.LASTVALUE1}",
+        "description": "Alarm, gdy wersja updates-monitor na hoście jest niższa od stabilnego wydania na GitHubie. Włącz po skonfigurowaniu dedykowanego tokena, trzech pozycji latest.* oraz makra {$UPDATES.MONITOR.GITHUB.CHECK}=1."
+      },
+      {
+        "uuid": "654c3a179c83441c938d17b25193626b",
+        "name": "Aktualizacja template dostępna",
+        "event_name": "Aktualizacja template dostępna ({ITEM.VALUE1})",
+        "expression": "{$UPDATES.MONITOR.GITHUB.CHECK}=1 and last(/updates-monitor/updates.monitor.latest.version)<>\"\" and {$UPDATES.MONITOR.VERSION.CODE}<last(/updates-monitor/updates.monitor.latest.version_code)",
+        "priority": "WARNING",
+        "status": "DISABLED",
+        "opdata": "Wydanie GitHub: {ITEM.LASTVALUE1}; szablon: {$UPDATES.MONITOR.VERSION}",
+        "description": "Alarm, gdy wersja szablonu jest niższa od stabilnego wydania na GitHubie. Włącz po skonfigurowaniu dedykowanego tokena, trzech pozycji latest.* oraz makra {$UPDATES.MONITOR.GITHUB.CHECK}=1."
       }
     ]
   }

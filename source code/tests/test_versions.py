@@ -56,7 +56,7 @@ def alarm(expression,agent,template,required,enabled=False,latest=0):
         numeric=numeric.replace(token,str(value))
     numeric=numeric.replace('<>','!=').replace('=1','==1')
     return bool(eval(numeric,{'__builtins__':{}},{}))
-old=code('0.5.16-1');new=code(version);future=code('0.5.18-1')
+old=code('0.5.16-1');new=code(version);future=code('0.5.20-1')
 assert not alarm(expr,new,new,new)
 assert alarm(expr,old,new,new)
 assert alarm(expr,new,old,new)

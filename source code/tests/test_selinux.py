@@ -52,6 +52,7 @@ with tempfile.TemporaryDirectory() as tmp:
         print('OK runtime:', name)
     source = (ROOT / 'debian/postinst').read_text()
     block = source[source.index('selinux_tools=0'):source.index('\nfor config in ', source.index('selinux_tools=0'))]
+    block = source[source.index('upmon_message()'):source.index('\n}', source.index('upmon_message()'))+2] + '\n' + block
     block = block.replace('/sys/fs/selinux/enforce', str(enforce))
     bindir = base/'bin'; bindir.mkdir()
     (bindir/'cat').symlink_to('/bin/cat')

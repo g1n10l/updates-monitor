@@ -1,7 +1,7 @@
 #!/bin/sh
 # The completion message follows the process locale; English is the fallback.
 updates_monitor_install_message() {
-    locale_name=${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}
+    locale_name=${UPDATES_MONITOR_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}}
     case "$locale_name" in
         pl|pl_*|pl-*) message='Domyślnie interwał sprawdzania aktualizacji jest ustawiony na 1 dzień.' ;;
         de|de_*|de-*) message='Das Standardintervall für die Suche nach Aktualisierungen beträgt 1 Tag.' ;;

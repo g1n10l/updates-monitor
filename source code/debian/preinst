@@ -1,8 +1,14 @@
 #!/bin/sh
 set -eu
+upmon_message() {
+    upmon_locale=${UPDATES_MONITOR_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}}
+    case "$upmon_locale" in pl|pl_*|pl-*|pl.*) upmon_text=$1 ;; *) upmon_text=$2 ;; esac
+    shift 2
+    printf "$upmon_text\n" "$@"
+}
 if [ -e /usr/local/lib/updates-monitor/check.py ]; then
-    echo 'Wykryto instalację updates-monitor w /usr/local.' >&2
-    echo 'Przed instalacją pakietu usuń starą instalację ręcznie zgodnie z dokumentacją.' >&2
+    upmon_message 'Wykryto instalację updates-monitor w /usr/local.' 'An updates-monitor installation was found in /usr/local.' >&2
+    upmon_message 'Przed instalacją pakietu usuń starą instalację ręcznie zgodnie z dokumentacją.' 'Before installing this package, remove the old installation manually as described in the documentation.' >&2
     exit 1
 fi
 if [ "${1:-}" = upgrade ] && [ -d /run/systemd/system ]; then

@@ -1,0 +1,892 @@
+{
+  "zabbix_export": {
+    "version": "7.4",
+    "template_groups": [
+      {
+        "uuid": "7df96b18c230490a9a0a9e2307226338",
+        "name": "Templates"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "ac17075fc25f43c082fd459ebe1cf892",
+        "template": "updates-monitor",
+        "name": "updates-monitor",
+        "description": "Current pending packages. Regular, security and kernel categories do not overlap; their sum matches the APT full-upgrade plan. Rechecking the same packages does not increase the count.",
+        "vendor": {
+          "name": "G1n10L",
+          "version": "0.5.19-1"
+        },
+        "groups": [
+          {
+            "name": "Templates"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "e41abad9072a46308b1d2dc3f88d0afc",
+            "name": "Updates: check data",
+            "key": "updates.monitor.raw",
+            "delay": "1m",
+            "history": "7d",
+            "trends": "0",
+            "value_type": "TEXT"
+          },
+          {
+            "uuid": "53e24c6dac444f7785c8fa29a25ba350",
+            "name": "Available updates: regular",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.regular",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1) return null; return data.regular;"
+                ]
+              },
+              {
+                "type": "DISCARD_UNCHANGED",
+                "parameters": [
+                  ""
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "0ee9cbdb26fc4c8bacc229e5f5bf2c25",
+            "name": "Available updates: security",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.security",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1) return null; return data.security;"
+                ]
+              },
+              {
+                "type": "DISCARD_UNCHANGED",
+                "parameters": [
+                  ""
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "95ecf4b6899449c9a820e12410f21552",
+            "name": "Available updates: kernel",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.kernel_security",
+            "description": "All available kernel package updates; the key is retained for compatibility with earlier versions.",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1) return null; return data.kernel_security;"
+                ]
+              },
+              {
+                "type": "DISCARD_UNCHANGED",
+                "parameters": [
+                  ""
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "ef362a01e2204bb1a5b724ae14313d4d",
+            "name": "Updates: check validity",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.valid",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.valid"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "5b46d92d45434b7ba10d9d1cfd0500d8",
+            "name": "Updates: last successful check",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.checked_at",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.checked_at"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "2d8f4805490a4372a654cbe23a54f1a4",
+            "name": "Schedule: raw status",
+            "key": "updates.monitor.health",
+            "delay": "1m",
+            "history": "7d",
+            "trends": "0",
+            "value_type": "TEXT"
+          },
+          {
+            "uuid": "d3054f2c99ce4c2da5b8ed4470744710",
+            "name": "Schedule: data validity",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.valid",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.valid"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            }
+          },
+          {
+            "uuid": "7b26aaa389c84ae4a07f151a818f21f4",
+            "name": "Cron schedule: enabled and running",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.scheduler_active",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.scheduler_active"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "valuemap": {
+              "name": "updates-monitor schedule status"
+            }
+          },
+          {
+            "uuid": "e2a250906ba14300b220e3a5ebb7f99e",
+            "name": "Check: systemd service state",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.service_state",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.service_state"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "description": "0 inactive; 1 activating; 2 active; 3 deactivating; 4 failed.",
+            "valuemap": {
+              "name": "updates-monitor service state"
+            }
+          },
+          {
+            "uuid": "ee747a7560c94004b54ed5bf40d088cc",
+            "name": "Check: service failed",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.service_failed",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.service_failed"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            }
+          },
+          {
+            "uuid": "391e6d4afd5d403f83e96294f19eb5ec",
+            "name": "Schedule: interval in seconds",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.interval_seconds",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.interval_seconds"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "units": "s"
+          },
+          {
+            "uuid": "4e485544bb4347c9a0a31d0493c1c3bd",
+            "name": "Schedule: status timestamp",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.health.updated_at",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JSONPATH",
+                "parameters": [
+                  "$.updated_at"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            }
+          },
+          {
+            "uuid": "f7f7e740cf324daaa681379402214081",
+            "name": "System: reboot required",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.reboot_required",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "description": "0: no reboot signal; 1: reboot required; 2: no reliable result.",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var d = JSON.parse(value); return d.valid === 1 && (d.reboot_required === 0 || d.reboot_required === 1) ? d.reboot_required : 2;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "valuemap": {
+              "name": "System reboot status"
+            }
+          },
+          {
+            "uuid": "d90883234ed44de697919e2df2636091",
+            "name": "Kernel: image newer than the running kernel",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.kernel_update_pending",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "description": "0: no newer matching image; 1: newer image; 2: comparison unavailable. Images in /boot may not match bootloader configuration.",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var d = JSON.parse(value); return d.valid === 1 && (d.kernel_update_pending === 0 || d.kernel_update_pending === 1) ? d.kernel_update_pending : 2;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "valuemap": {
+              "name": "Kernel update reboot status"
+            }
+          },
+          {
+            "uuid": "25fa620e583045afab464a07b204ce01",
+            "name": "System: host reboot needed",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.restart_needed",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "description": "1: at least one source recommends a reboot; 0: both confirm no reboot is needed; 2: inconclusive.",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var d=JSON.parse(value); if(d.valid!==1)return 2; var a=d.reboot_required,b=d.kernel_update_pending; if(a===1 || b===1)return 1; if(a===0 && b===0)return 0; return 2;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            },
+            "valuemap": {
+              "name": "System reboot status"
+            }
+          },
+          {
+            "uuid": "99bc759599324ab4a55be73ad61ee29a",
+            "name": "Updates: check after the latest package change",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.package_scan_current",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "description": "1: a valid check is newer than the package database and APT locks are free; 0: not confirmed.",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var d=JSON.parse(value); return d.valid===1 && d.package_scan_current===1 ? 1 : 0;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.health"
+            }
+          },
+          {
+            "uuid": "f38fcf88e1b646f18bc76fe14e1c7084",
+            "name": "Distribution upgrade availability",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.dist_upgrade.available",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1 || typeof data.dist_upgrade_available === \"undefined\") return null; return data.dist_upgrade_available;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            },
+            "description": "0: no newer release; 1: confirmed upgrade available; 2: unknown. This is not the number of packages in apt dist-upgrade."
+          },
+          {
+            "uuid": "dc4a38cd233d4b7bad9be72a13a67ee7",
+            "name": "Current distribution version",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.dist_upgrade.current",
+            "delay": "0",
+            "history": "30d",
+            "trends": "0",
+            "value_type": "CHAR",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1 || typeof data.dist_upgrade_current === \"undefined\") return null; if (data.dist_upgrade_available === 2) return null; return data.dist_upgrade_current;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "c6ec2064f22848b2a08858f14b78c8d6",
+            "name": "Target distribution version",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.dist_upgrade.target",
+            "delay": "0",
+            "history": "30d",
+            "trends": "0",
+            "value_type": "CHAR",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1 || typeof data.dist_upgrade_target === \"undefined\") return null; if (data.dist_upgrade_available === 2) return null; return data.dist_upgrade_target;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "cf0fd7f4c82e40a6b856e24824b5bf7f",
+            "name": "Distribution upgrade check error",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.dist_upgrade.error",
+            "delay": "0",
+            "history": "30d",
+            "trends": "0",
+            "value_type": "TEXT",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var data = JSON.parse(value); if (data.valid !== 1 || typeof data.dist_upgrade_error === \"undefined\") return null; return data.dist_upgrade_error;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "af1d0532d2784422851e7b27cbdcfecd",
+            "name": "updates-monitor program version",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.version",
+            "delay": "0",
+            "history": "30d",
+            "trends": "0",
+            "value_type": "CHAR",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var d=JSON.parse(value); return typeof d.monitor_version === \"string\" ? d.monitor_version : \"niezgłoszona\";"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "6299cb004d4048be91590a837ff8b61b",
+            "name": "updates-monitor program version: numeric code",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.version_code",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "function parseVersion(value) { var m = /^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(0|[1-9][0-9]*))?$/.exec(value); if (!m) throw \"Invalid version\"; var p = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] || 0)]; for (var i=0; i<4; i++) if (p[i]>999) throw \"Version component out of range\"; return {version:p[0]+\".\"+p[1]+\".\"+p[2]+\"-\"+p[3], code:p[0]*1000000000+p[1]*1000000+p[2]*1000+p[3]}; } var d=JSON.parse(value); try { return parseVersion(d.monitor_version).code; } catch(e) { return 0; }"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.raw"
+            }
+          },
+          {
+            "uuid": "0e270ed1cb3b4ffcb82ae79130219c1e",
+            "name": "Latest updates-monitor release: GitHub",
+            "type": "HTTP_AGENT",
+            "key": "updates.monitor.latest.raw",
+            "delay": "1h",
+            "history": "7d",
+            "trends": "0",
+            "value_type": "TEXT",
+            "status": "DISABLED",
+            "url": "https://api.github.com/repos/g1n10l/updates-monitor/releases/latest",
+            "headers": [
+              {
+                "name": "Accept",
+                "value": "application/vnd.github+json"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer {$UPDATES.MONITOR.GITHUB.TOKEN}"
+              },
+              {
+                "name": "User-Agent",
+                "value": "updates-monitor-version-check"
+              }
+            ],
+            "status_codes": "200",
+            "follow_redirects": "YES",
+            "verify_peer": "YES",
+            "verify_host": "YES",
+            "timeout": "15s",
+            "description": "Optional lookup of the latest published release. Private repositories require a dedicated token with Contents: read permission."
+          },
+          {
+            "uuid": "ef61129337394f4ab1a73d7fd00e719e",
+            "name": "Latest updates-monitor release",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.latest.version",
+            "delay": "0",
+            "history": "30d",
+            "trends": "0",
+            "value_type": "CHAR",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "function parseVersion(value) { var m = /^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(0|[1-9][0-9]*))?$/.exec(value); if (!m) throw \"Invalid version\"; var p = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] || 0)]; for (var i=0; i<4; i++) if (p[i]>999) throw \"Version component out of range\"; return {version:p[0]+\".\"+p[1]+\".\"+p[2]+\"-\"+p[3], code:p[0]*1000000000+p[1]*1000000+p[2]*1000+p[3]}; } var d=JSON.parse(value); if (d.draft || d.prerelease) throw \"Not a stable release\"; return parseVersion(d.tag_name).version;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.latest.raw"
+            },
+            "status": "DISABLED"
+          },
+          {
+            "uuid": "2a1ad9169be24f368fb368b5cbf5af03",
+            "name": "Latest updates-monitor release: numeric version",
+            "type": "DEPENDENT",
+            "key": "updates.monitor.latest.version_code",
+            "delay": "0",
+            "history": "30d",
+            "trends": "365d",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "function parseVersion(value) { var m = /^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(0|[1-9][0-9]*))?$/.exec(value); if (!m) throw \"Invalid version\"; var p = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] || 0)]; for (var i=0; i<4; i++) if (p[i]>999) throw \"Version component out of range\"; return {version:p[0]+\".\"+p[1]+\".\"+p[2]+\"-\"+p[3], code:p[0]*1000000000+p[1]*1000000+p[2]*1000+p[3]}; } var d=JSON.parse(value); if (d.draft || d.prerelease) throw \"Not a stable release\"; return parseVersion(d.tag_name).code;"
+                ]
+              }
+            ],
+            "master_item": {
+              "key": "updates.monitor.latest.raw"
+            },
+            "status": "DISABLED"
+          }
+        ],
+        "valuemaps": [
+          {
+            "uuid": "d69bb0de197a4e26b8c55ad01e5c4ae1",
+            "name": "updates-monitor service state",
+            "mappings": [
+              {
+                "value": "0",
+                "newvalue": "Inactive"
+              },
+              {
+                "value": "1",
+                "newvalue": "Starting"
+              },
+              {
+                "value": "2",
+                "newvalue": "Active"
+              },
+              {
+                "value": "3",
+                "newvalue": "Stopping"
+              },
+              {
+                "value": "4",
+                "newvalue": "Failed"
+              }
+            ]
+          },
+          {
+            "uuid": "4f10e911b11441848da3243ab17bc8cb",
+            "name": "updates-monitor schedule status",
+            "mappings": [
+              {
+                "value": "0",
+                "newvalue": "Disabled"
+              },
+              {
+                "value": "1",
+                "newvalue": "Enabled"
+              }
+            ]
+          },
+          {
+            "uuid": "a945b10d880741b982a8910dbc5abefd",
+            "name": "System reboot status",
+            "mappings": [
+              {
+                "value": "0",
+                "newvalue": "No reboot signal"
+              },
+              {
+                "value": "1",
+                "newvalue": "Reboot required"
+              },
+              {
+                "value": "2",
+                "newvalue": "Unknown"
+              }
+            ]
+          },
+          {
+            "uuid": "276322a2d4ad4f6e9b9ec9b50318e193",
+            "name": "Kernel update reboot status",
+            "mappings": [
+              {
+                "value": "0",
+                "newvalue": "No newer kernel image"
+              },
+              {
+                "value": "1",
+                "newvalue": "Newer kernel; reboot recommended"
+              },
+              {
+                "value": "2",
+                "newvalue": "Unknown"
+              }
+            ]
+          }
+        ],
+        "macros": [
+          {
+            "macro": "{$UPDATES.MONITOR.VERSION}",
+            "value": "0.5.19-1",
+            "description": "This template version, updated with the program."
+          },
+          {
+            "macro": "{$UPDATES.MONITOR.VERSION.CODE}",
+            "value": "5019001",
+            "description": "Numeric template version, including package revision."
+          },
+          {
+            "macro": "{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}",
+            "value": "5019001",
+            "description": "Minimum required program and template version, updated for each release."
+          },
+          {
+            "macro": "{$UPDATES.MONITOR.GITHUB.CHECK}",
+            "value": "0",
+            "description": "Set to 1 after configuring release access and enabling all three latest.* items."
+          },
+          {
+            "macro": "{$UPDATES.MONITOR.GITHUB.TOKEN}",
+            "value": "",
+            "type": "SECRET_TEXT",
+            "description": "Read-only token for a private repository. Do not use a broadly privileged token."
+          }
+        ]
+      }
+    ],
+    "triggers": [
+      {
+        "uuid": "fbf1b94afafe4a678684bbd2a5d58243",
+        "expression": "last(/updates-monitor/updates.monitor.regular)>0",
+        "name": "Regular updates available",
+        "opdata": "Packages to install: {ITEM.LASTVALUE1}",
+        "priority": "INFO",
+        "description": "Current pending package count. A changed count creates a new event and closes the previous event for this host and category through the updates-monitor correlation rule. Unchanged counts do not create events. Zero closes the problem; failed checks retain previous counts.",
+        "event_name": "Regular updates available ({ITEM.VALUE1})",
+        "type": "MULTIPLE",
+        "manual_close": "YES",
+        "tags": [
+          {
+            "tag": "updates-monitor.component",
+            "value": "package-count"
+          },
+          {
+            "tag": "updates-monitor.scope",
+            "value": "{HOST.HOST}:regular"
+          }
+        ]
+      },
+      {
+        "uuid": "3e8b83b629004344ba3526bf5a2dfe43",
+        "expression": "last(/updates-monitor/updates.monitor.security)>0",
+        "name": "Security updates available",
+        "opdata": "Packages to install: {ITEM.LASTVALUE1}",
+        "priority": "WARNING",
+        "description": "Current pending package count. A changed count creates a new event and closes the previous event for this host and category through the updates-monitor correlation rule. Unchanged counts do not create events. Zero closes the problem; failed checks retain previous counts.",
+        "event_name": "Security updates available ({ITEM.VALUE1})",
+        "type": "MULTIPLE",
+        "manual_close": "YES",
+        "tags": [
+          {
+            "tag": "updates-monitor.component",
+            "value": "package-count"
+          },
+          {
+            "tag": "updates-monitor.scope",
+            "value": "{HOST.HOST}:security"
+          }
+        ]
+      },
+      {
+        "uuid": "184b4e8e3f4f462986dbf1f37f02422d",
+        "expression": "last(/updates-monitor/updates.monitor.kernel_security)>0",
+        "name": "Kernel updates available",
+        "opdata": "Packages to install: {ITEM.LASTVALUE1}",
+        "priority": "DISASTER",
+        "description": "Current pending package count. A changed count creates a new event and closes the previous event for this host and category through the updates-monitor correlation rule. Unchanged counts do not create events. Zero closes the problem; failed checks retain previous counts.",
+        "event_name": "Kernel updates available ({ITEM.VALUE1})",
+        "type": "MULTIPLE",
+        "manual_close": "YES",
+        "tags": [
+          {
+            "tag": "updates-monitor.component",
+            "value": "package-count"
+          },
+          {
+            "tag": "updates-monitor.scope",
+            "value": "{HOST.HOST}:kernel_security"
+          }
+        ]
+      },
+      {
+        "uuid": "fec7454b52dd44dea8d0b55ea11e832c",
+        "expression": "max(/updates-monitor/updates.monitor.valid,2m)=0 and last(/updates-monitor/updates.monitor.health.valid)=1 and (last(/updates-monitor/updates.monitor.health.service_state)=0 or last(/updates-monitor/updates.monitor.health.service_state)=4)",
+        "name": "Update check failed",
+        "priority": "WARNING",
+        "description": "No valid check for at least 2 minutes; suppressed while a check is running."
+      },
+      {
+        "uuid": "5c73a595e4624a07923e8859fb949c14",
+        "expression": "nodata(/updates-monitor/updates.monitor.raw,10m)=1",
+        "name": "No update monitor data for 10 minutes",
+        "priority": "WARNING",
+        "description": "Check the agent connection and configuration."
+      },
+      {
+        "uuid": "10fc6a8aa8614368938d59a1e81ad809",
+        "name": "Automatic update checks are disabled",
+        "expression": "last(/updates-monitor/updates.monitor.health.valid)=1 and last(/updates-monitor/updates.monitor.health.scheduler_active)=0",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "666ffc0fbeb54f6f97240876e497447d",
+        "name": "Update check service failed",
+        "expression": "last(/updates-monitor/updates.monitor.health.valid)=1 and last(/updates-monitor/updates.monitor.health.service_failed)=1",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "d8c81d3162ac4fd2b79e522c8c9e640a",
+        "name": "Update schedule status is unavailable",
+        "expression": "max(/updates-monitor/updates.monitor.health.valid,3m)=0 or nodata(/updates-monitor/updates.monitor.health,5m)=1 or (last(/updates-monitor/updates.monitor.health.updated_at)>0 and now()-last(/updates-monitor/updates.monitor.health.updated_at)>180)",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "d5305b01e2bf47c3b12d19138b119bb0",
+        "name": "Update check result is outdated",
+        "expression": "last(/updates-monitor/updates.monitor.health.valid)=1 and last(/updates-monitor/updates.monitor.health.scheduler_active)=1 and last(/updates-monitor/updates.monitor.checked_at)>0 and now()-last(/updates-monitor/updates.monitor.checked_at)>last(/updates-monitor/updates.monitor.health.interval_seconds)+1200",
+        "priority": "WARNING"
+      },
+      {
+        "uuid": "a7e8fc49f0a54b89a2e8d4a77b5e1076",
+        "name": "Host reboot required",
+        "event_name": "Host {HOST.NAME}: reboot required",
+        "expression": "last(/updates-monitor/updates.monitor.restart_needed)=1 and last(/updates-monitor/updates.monitor.valid)=1 and last(/updates-monitor/updates.monitor.regular)=0 and last(/updates-monitor/updates.monitor.security)=0 and last(/updates-monitor/updates.monitor.kernel_security)=0 and last(/updates-monitor/updates.monitor.package_scan_current)=1 and last(/updates-monitor/updates.monitor.health.service_state)=0 and last(/updates-monitor/updates.monitor.health.updated_at)>0 and now()-last(/updates-monitor/updates.monitor.health.updated_at)<=180",
+        "recovery_mode": "RECOVERY_EXPRESSION",
+        "recovery_expression": "last(/updates-monitor/updates.monitor.restart_needed)=0 and last(/updates-monitor/updates.monitor.valid)=1",
+        "priority": "WARNING",
+        "description": "One alert combines the reboot marker and newer kernel detection. Opens after a valid check with all package counts at zero. Closes only when both sources confirm no reboot is needed; unknown data do not close it. Requires a check newer than the latest package database change."
+      },
+      {
+        "uuid": "b778e8b8168c484ea8f5fe9ec76b3881",
+        "name": "Cannot determine whether a reboot is required",
+        "event_name": "Host {HOST.NAME}: reboot status is unknown",
+        "expression": "last(/updates-monitor/updates.monitor.reboot_required)=2",
+        "priority": "WARNING",
+        "description": "Check the schedule, agent version and system tools."
+      },
+      {
+        "uuid": "b88e5c0862bc4deea324c25cdfef7000",
+        "name": "Kernel updated (reboot recommended)",
+        "event_name": "Host {HOST.NAME}: kernel updated (reboot recommended)",
+        "expression": "last(/updates-monitor/updates.monitor.kernel_update_pending)=1 and last(/updates-monitor/updates.monitor.valid)=1 and last(/updates-monitor/updates.monitor.regular)=0 and last(/updates-monitor/updates.monitor.security)=0 and last(/updates-monitor/updates.monitor.kernel_security)=0",
+        "recovery_mode": "RECOVERY_EXPRESSION",
+        "recovery_expression": "last(/updates-monitor/updates.monitor.kernel_update_pending)=0 or (last(/updates-monitor/updates.monitor.valid)=1 and (last(/updates-monitor/updates.monitor.regular)>0 or last(/updates-monitor/updates.monitor.security)>0 or last(/updates-monitor/updates.monitor.kernel_security)>0))",
+        "priority": "WARNING",
+        "description": "Disabled legacy alert, replaced by the combined Host reboot required alert.",
+        "status": "DISABLED"
+      },
+      {
+        "uuid": "0ed4ff2391a5446a9c47bf76eedc1186",
+        "expression": "last(/updates-monitor/updates.monitor.dist_upgrade.target)<>\"\" and last(/updates-monitor/updates.monitor.dist_upgrade.available)=1",
+        "recovery_mode": "RECOVERY_EXPRESSION",
+        "recovery_expression": "last(/updates-monitor/updates.monitor.dist_upgrade.available)=0",
+        "name": "Distribution upgrade available",
+        "event_name": "Distribution upgrade available on {HOST.NAME}: {ITEM.VALUE1}",
+        "opdata": "Target version: {ITEM.LASTVALUE1}",
+        "priority": "WARNING",
+        "description": "Reports the next distribution release. Debian uses official stable/oldstable metadata and the next major version. Ubuntu uses do-release-upgrade -c. Unknown results do not close an existing alert. The monitor does not change repositories or upgrade the distribution."
+      },
+      {
+        "uuid": "ffe9d3c1993c417a9877dc2c6f260735",
+        "name": "Mismatched or outdated updates-monitor versions",
+        "event_name": "updates-monitor versions on {HOST.NAME}: program {ITEM.VALUE1}, template {$UPDATES.MONITOR.VERSION}",
+        "expression": "last(/updates-monitor/updates.monitor.version)<>\"\" and (last(/updates-monitor/updates.monitor.version_code)<>{$UPDATES.MONITOR.VERSION.CODE} or last(/updates-monitor/updates.monitor.version_code)<{$UPDATES.MONITOR.REQUIRED.VERSION.CODE} or {$UPDATES.MONITOR.VERSION.CODE}<{$UPDATES.MONITOR.REQUIRED.VERSION.CODE})",
+        "priority": "WARNING",
+        "opdata": "Program: {ITEM.LASTVALUE1}; template: {$UPDATES.MONITOR.VERSION}",
+        "description": "Alerts when the program or template is older than required or their versions differ. Programs without a version report code 0. Independent of optional GitHub checks. Compares program and template versions, not Zabbix server versions."
+      },
+      {
+        "uuid": "11bddd2a99e9437782d8b562f535c36f",
+        "name": "Latest updates-monitor release data is unavailable",
+        "expression": "{$UPDATES.MONITOR.GITHUB.CHECK}=1 and nodata(/updates-monitor/updates.monitor.latest.version_code,1d)=1",
+        "priority": "WARNING",
+        "description": "Applies when GitHub checks are enabled. An invalid token, failed access or malformed release tag does not confirm the installed version is current.",
+        "status": "DISABLED"
+      },
+      {
+        "uuid": "4eb933c0292046fc85e738ea352360e1",
+        "name": "updates-monitor update available",
+        "event_name": "updates-monitor update available ({ITEM.VALUE1})",
+        "expression": "{$UPDATES.MONITOR.GITHUB.CHECK}=1 and last(/updates-monitor/updates.monitor.latest.version)<>\"\" and last(/updates-monitor/updates.monitor.version_code)<last(/updates-monitor/updates.monitor.latest.version_code)",
+        "priority": "WARNING",
+        "status": "DISABLED",
+        "opdata": "GitHub release: {ITEM.LASTVALUE1}",
+        "description": "Alerts when the host program is older than the stable GitHub release. Configure release access, enable all three latest.* items and set {$UPDATES.MONITOR.GITHUB.CHECK}=1."
+      },
+      {
+        "uuid": "654c3a179c83441c938d17b25193626b",
+        "name": "Template update available",
+        "event_name": "Template update available ({ITEM.VALUE1})",
+        "expression": "{$UPDATES.MONITOR.GITHUB.CHECK}=1 and last(/updates-monitor/updates.monitor.latest.version)<>\"\" and {$UPDATES.MONITOR.VERSION.CODE}<last(/updates-monitor/updates.monitor.latest.version_code)",
+        "priority": "WARNING",
+        "status": "DISABLED",
+        "opdata": "GitHub release: {ITEM.LASTVALUE1}; template: {$UPDATES.MONITOR.VERSION}",
+        "description": "Alerts when the template is older than the stable GitHub release. Configure release access, enable all three latest.* items and set {$UPDATES.MONITOR.GITHUB.CHECK}=1."
+      }
+    ]
+  }
+}

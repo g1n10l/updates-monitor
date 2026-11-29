@@ -58,7 +58,7 @@ cron, a następnie wyłącza wcześniejsze timery updates-monitor.
 
 PAKIET DEB:
   python3 build-deb.py
-  sudo dpkg -i ./../install/updates-monitor_0.5.18-1_all.deb
+  sudo dpkg -i ./../install/updates-monitor_0.5.19-1_all.deb
 
 Jeśli dpkg zgłosi brakujące zależności, doinstaluj je poleceniem:
   sudo apt --fix-broken install
@@ -189,3 +189,18 @@ Contents: read i przekaż zmienną przez sudo --preserve-env=UPDATES_MONITOR_GIT
 Token zostaje zapisany w /etc/updates-monitor/github-token, root:root, tryb 600.
 Wyłączenie: sudo updates-monitor no-autoupgrade.
 Log: /var/log/updates-monitor-autoupgrade.log. Szablon importuj do Zabbixa osobno.
+
+JĘZYK POLSKI I ANGIELSKI
+
+Wybór języka: UPDATES_MONITOR_LANG, LC_ALL, LC_MESSAGES, LANG (w tej kolejności).
+Polskie ustawienia wybierają polski; C, POSIX i pozostałe angielski.
+Wymuszenie dla jednego polecenia:
+  sudo updates-monitor --lang en status
+  sudo updates-monitor --lang pl status
+Strony podręcznika:
+  man -L en updates-monitor
+  man -L pl updates-monitor
+Język man wybiera man, niezależnie od --lang programu.
+Angielski eksport szablonu Zabbixa: zabbix-updates-monitor.en.json.
+To alternatywne tłumaczenie tego samego szablonu; import zmienia jego opisy,
+ale zachowuje UUID, klucze, wyrażenia i powiązania. Nie jest importowany automatycznie.

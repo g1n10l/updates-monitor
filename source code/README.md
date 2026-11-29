@@ -7,8 +7,8 @@ Monitor Linux package updates with Zabbix. The tool reports current pending pack
 
 ## Platforms and packages
 
-- **Debian and Ubuntu:** APT, systemd and cron. Install the [DEB package](../install/updates-monitor_0.5.18-1_all.deb). The optional RUN installer can be built with [build-installer.py](build-installer.py).
-- **RHEL 8/9 and compatible systems:** an [RPM package](../install/updates-monitor-0.5.17-2.noarch.rpm) using DNF 4 and crond is provided as an experimental build. Its classification has been tested with simulated data, but installation and operation on a live RHEL system have not yet been verified. The RPM is unsigned. See the [Red Hat build notes](redhat/README.txt).
+- **Debian and Ubuntu:** APT, systemd and cron. Install the [DEB package](../install/updates-monitor_0.5.19-1_all.deb). The optional RUN installer can be built with [build-installer.py](build-installer.py).
+- **RHEL 8/9 and compatible systems:** an [RPM package](../install/updates-monitor-0.5.19-1.noarch.rpm) using DNF 4 and crond is provided as an experimental build. Its classification has been tested with simulated data, but installation and operation on a live RHEL system have not yet been verified. The RPM is unsigned. See the [Red Hat build notes](redhat/README.txt).
 
 The installers do not install a Zabbix agent or add a Zabbix repository. They configure an existing Zabbix agent or agent 2; set `Server` and, if applicable, `ServerActive` in the agent configuration separately. The RUN installer does not currently include an uninstaller.
 
@@ -19,8 +19,8 @@ The installers do not install a Zabbix agent or add a Zabbix repository. They co
 On Debian, Ubuntu and compatible systems, install the downloaded DEB package:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.18-1_all.deb &&
-echo 'e4d25e74145ff2078e63168de8befdba82c31c57d00af9bdea3c6f3a9785efb5  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-1_all.deb &&
+echo '8f23afaa295dbe14c44011b4624183d803b56ac79114f3c342e78fb8f420b979  updates-monitor.deb' | sha256sum -c - &&
 sudo dpkg -i updates-monitor.deb
 ```
 
@@ -43,7 +43,7 @@ After building the optional RUN installer, install using `sudo bash ../install/u
 On RHEL 8/9 and compatible systems, install the experimental RPM package:
 
 ```sh
-sudo dnf install updates-monitor-0.5.17-2.noarch.rpm
+sudo dnf install updates-monitor-0.5.19-1.noarch.rpm
 ```
 
 To uninstall it:
@@ -142,3 +142,30 @@ Downloads use authenticated GitHub asset API URLs and require the matching `.sha
 The cron entry is `/etc/cron.d/updates-monitor-autoupgrade`; run `sudo updates-monitor no-autoupgrade` to disable automatic self-updates. Scheduled output goes to `/var/log/updates-monitor-autoupgrade.log`. Concurrent self-updates are blocked. The command updates the monitor on this host; import the new template into Zabbix separately.
 
 `sudo updates-monitor status` also checks the newest stable GitHub Release and displays the installed and available monitor versions. A newer release produces `Aktualizacja updates-monitor dostępna (VERSION)`. This check does not install anything or enable self-updates. It reads the same local token or environment variable as autoupgrade, without saving the supplied token. Failed checks display an unknown version status and cause a nonzero exit status while retaining the system package summary.
+
+## Language
+
+English and Polish are supported from version 0.5.19-1. Polish locales use
+Polish; C, POSIX and other locales use English. Selection follows
+`UPDATES_MONITOR_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`.
+Use `--lang` before the command to override the language for one invocation:
+
+```sh
+sudo updates-monitor --lang en status
+sudo updates-monitor --lang pl status
+sudo updates-monitor --lang en interval 6h
+sudo env UPDATES_MONITOR_LANG=en updates-monitor autoupgrade
+man -L en updates-monitor
+man -L pl updates-monitor
+```
+
+The man page language follows the man command's locale. English is the default
+page; Polish is installed under `man/pl/man8`. `--lang` controls the program,
+not the man command. Installer messages also honor `UPDATES_MONITOR_LANG`.
+
+For English Zabbix item names, alerts and value maps, import
+`zabbix-updates-monitor.en.json` from the package's `/usr/share/updates-monitor/`
+directory. This is an alternative translation of the same template, with the
+same UUIDs, item keys and trigger expressions. Importing it updates presentation
+text in an existing linked template. The Polish export remains available.
+The program's language does not change Zabbix presentation automatically.
