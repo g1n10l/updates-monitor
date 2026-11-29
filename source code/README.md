@@ -13,7 +13,7 @@ python3 build-deb.py
 bash redhat/build-rpm.sh
 ```
 
-Artifacts are written to `../install/`. A release must also refresh versioned aliases, SHA-256 files and download instructions consistently. Follow the Debian package validation requirements in [AGENTS.md](../AGENTS.md), including checks with `dpkg-deb` on Debian/Ubuntu and verification of the downloaded published artifact.
+Artifacts are written to `../install/`. After publishing and validating a new release, retain only the two most recent stable installer versions and their checksums, both here and in GitHub release assets. Keep source tags and release notes. A release must also refresh versioned aliases, SHA-256 files and download instructions consistently. Follow the Debian package validation requirements in [AGENTS.md](../AGENTS.md), including checks with `dpkg-deb` on Debian/Ubuntu and verification of the downloaded published artifact.
 
 `build-zabbix-en.py` generates the English template from the Polish export and `zabbix-translations.en.json`. Both language exports retain the same UUIDs and monitoring logic.
 

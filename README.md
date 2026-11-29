@@ -313,7 +313,7 @@ On Debian/Ubuntu, `sudo apt purge updates-monitor` removes the package and its s
 
 ## Maintenance and documentation
 
-Published binaries and checksums are available under [GitHub Releases](https://github.com/g1n10l/updates-monitor/releases). The installed English and Polish man pages document CLI usage. [Source and build notes](source%20code/README.md) describe the repository layout and test entry points. Created by **G1n10L**.
+Published binaries and checksums are available under [GitHub Releases](https://github.com/g1n10l/updates-monitor/releases). Installer downloads retain the two most recent stable versions, including package revisions, with their SHA-256 files and DEB bundles. The previous version remains available for rollback. Older installer assets are removed after the new release is verified; source tags and release notes remain available. The installed English and Polish man pages document CLI usage. [Source and build notes](source%20code/README.md) describe the repository layout and test entry points. Created by **G1n10L**.
 
 The following table compares implemented behavior. An implemented RPM feature still carries the experimental validation status described at the beginning of this document.
 

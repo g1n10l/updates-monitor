@@ -29,3 +29,10 @@ W historii projektu pliki pobrane z podglądu GitHuba zawierały HTML zamiast DE
 
 - Utrzymuj i publikuj wyłącznie pakiety DEB i RPM oraz pomocnicze archiwa DEB.
 - Nie przywracaj formatu RUN, jego generatora, plików `.run` ani obsługi tego formatu w automatycznej aktualizacji.
+
+# Przechowywanie instalatorów
+
+- Zawsze pozostawiaj dwie najnowsze opublikowane stabilne wersje instalatorów DEB i RPM, wraz z odpowiadającymi im sumami SHA-256 i archiwami DEB, w katalogu install/ i w zasobach GitHub Releases.
+- Licz wersje razem z rewizją i porównuj je numerycznie. Aliasy niewersjonowane i aliasy wersji bazowej muszą wskazywać zachowane wydanie; nie stanowią dodatkowej wersji.
+- Starsze instalatory usuwaj dopiero po publikacji, pobraniu i wymaganej walidacji nowego wydania. Zachowaj poprzednią wersję do ewentualnego powrotu.
+- Usuwaj razem plik binarny i jego sumę kontrolną oraz porządkuj zbiorcze listy SHA256SUMS i odnośniki. Nie usuwaj tagów, opisów wydań ani historii kodu w ramach porządkowania pakietów.
