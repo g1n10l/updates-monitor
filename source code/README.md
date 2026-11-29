@@ -7,7 +7,7 @@ Monitor Linux package updates with Zabbix. The tool reports current pending pack
 
 ## Platforms and packages
 
-- **Debian and Ubuntu:** APT, systemd and cron. Install the [DEB package](../install/updates-monitor_0.5.17-2_all.deb). The optional RUN installer can be built with [build-installer.py](build-installer.py).
+- **Debian and Ubuntu:** APT, systemd and cron. Install the [DEB package](../install/updates-monitor_0.5.18-1_all.deb). The optional RUN installer can be built with [build-installer.py](build-installer.py).
 - **RHEL 8/9 and compatible systems:** an [RPM package](../install/updates-monitor-0.5.17-2.noarch.rpm) using DNF 4 and crond is provided as an experimental build. Its classification has been tested with simulated data, but installation and operation on a live RHEL system have not yet been verified. The RPM is unsigned. See the [Red Hat build notes](redhat/README.txt).
 
 The installers do not install a Zabbix agent or add a Zabbix repository. They configure an existing Zabbix agent or agent 2; set `Server` and, if applicable, `ServerActive` in the agent configuration separately. The RUN installer does not currently include an uninstaller.
@@ -19,8 +19,8 @@ The installers do not install a Zabbix agent or add a Zabbix repository. They co
 On Debian, Ubuntu and compatible systems, install the downloaded DEB package:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.17-2_all.deb &&
-echo '76328c8f716046aca016796a1c0f0e088a3c311c0910d19675df660c97a9c0f6  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.18-1_all.deb &&
+echo 'e4d25e74145ff2078e63168de8befdba82c31c57d00af9bdea3c6f3a9785efb5  updates-monitor.deb' | sha256sum -c - &&
 sudo dpkg -i updates-monitor.deb
 ```
 

@@ -49,11 +49,11 @@ Checks use package repository metadata. Timely results require repository access
 
 This repository is public. The download commands use `curl` and require no GitHub account or token.
 
-Download the [DEB package, version 0.5.17-2](install/updates-monitor_0.5.17-2_all.deb). The commands below stop on a download or checksum failure.
+Download the [DEB package, version 0.5.17-2](install/updates-monitor_0.5.18-1_all.deb). The commands below stop on a download or checksum failure.
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.17-2_all.deb &&
-echo '76328c8f716046aca016796a1c0f0e088a3c311c0910d19675df660c97a9c0f6  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.18-1_all.deb &&
+echo 'e4d25e74145ff2078e63168de8befdba82c31c57d00af9bdea3c6f3a9785efb5  updates-monitor.deb' | sha256sum -c - &&
 sudo dpkg -i updates-monitor.deb
 ```
 

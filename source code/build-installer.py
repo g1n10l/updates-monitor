@@ -69,6 +69,13 @@ def build():
     out.chmod(0o755)
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     (out.parent / 'SHA256SUMS').write_text(f'{digest}  {out.name}\n', encoding='ascii')
+    version = (ROOT / 'VERSION').read_text().strip()
+    versioned = out.parent / ('updates-monitor-' + version + '-installer.run')
+    versioned.write_bytes(out.read_bytes())
+    versioned.chmod(0o755)
+    for artifact in (out, versioned):
+        (artifact.parent / (artifact.name + '.sha256')).write_text(
+            f'{digest}  {artifact.name}\n', encoding='ascii')
     print(f'Instalator: {out}\nSHA-256: {digest}')
 
 

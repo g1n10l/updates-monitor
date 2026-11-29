@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as tmp:
  'sudo': '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_INSTALL_LOG"\n'
  }
  for name,s in scripts.items(): (bin/name).write_text(s);(bin/name).chmod(0o755)
- env=dict(os.environ,PATH=str(bin)+':'+os.environ['PATH'],TEST_DEB=str(root/'install/updates-monitor_0.5.17-2_all.deb'),TEST_INSTALL_LOG=str(p/'install.log'))
+ env=dict(os.environ,PATH=str(bin)+':'+os.environ['PATH'],TEST_DEB=str(root/'install/updates-monitor_0.5.18-1_all.deb'),TEST_INSTALL_LOG=str(p/'install.log'))
  for mode in ['failed','html','truncated','valid']:
   dest=p/'updates-monitor.deb';dest.write_text('previous file')
   log=p/'install.log';log.write_text('');env['TEST_MODE']=mode

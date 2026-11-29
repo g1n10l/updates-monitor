@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 [[ $EUID == 0 ]] || { echo 'Wymagane uprawnienia root.' >&2; exit 1; }
-version='0.5.17-2'
+version='0.5.18-1'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-autoupgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
