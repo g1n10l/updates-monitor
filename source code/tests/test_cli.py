@@ -15,6 +15,15 @@ with tempfile.TemporaryDirectory() as tmp:
     source = (ROOT / 'updates-monitor').read_text().replace('[[ $EUID == 0 ]]', '[[ 1 == 1 ]]')
     source = source.replace('/usr/local/lib/updates-monitor/scheduler.py', str(d / 'scheduler'))
     source = source.replace('/run/updates-monitor/state.json', str(state))
+    source = source.replace('/usr/local/lib/updates-monitor/autoupgrade.py', str(d / 'autoupgrade.py'))
+    (d / 'autoupgrade.py').write_text('''import os, sys
+assert sys.argv[2] == '--check'
+print('WERSJA UPDATES-MONITOR')
+if os.environ.get('TEST_VERSION_CHECK_FAIL'):
+    print('Stan: nieznany')
+    sys.exit(1)
+print('Aktualizacja updates-monitor dostępna (0.5.18-1)')
+''')
     (d / 'cli').write_text(source)
     fake = {
         'systemctl': '''printf "systemctl %s\\n" "$*" >> "$TEST_LOG"
@@ -42,6 +51,7 @@ echo 'Przykładowy błąd usługi' ''',
         if action == 'status':
             assert 'Interwał:   6h' in result.stdout and 'Cron:       active' in result.stdout
             assert 'Regularne:' in result.stdout and 'Restart niewymagany' in result.stdout
+            assert 'Aktualizacja updates-monitor dostępna (0.5.18-1)' in result.stdout
             assert 'Razem:' not in result.stdout
             assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip()), result.stdout
             assert 'journalctl' not in lines
@@ -75,6 +85,11 @@ echo 'Przykładowy błąd usługi' ''',
     assert disabled.returncode == 0 and 'wyłączone' in disabled.stdout
     assert (d / 'log').read_text().splitlines() == [
         'scheduler enable 0', 'systemctl start --no-block updates-monitor-scheduler.service']
+    env['TEST_VERSION_CHECK_FAIL'] = '1'
+    unknown = subprocess.run(['bash', str(d / 'cli'), 'status'], env=env, text=True, capture_output=True)
+    assert unknown.returncode == 1 and 'Stan: nieznany' in unknown.stdout
+    assert 'Regularne:' in unknown.stdout and 'Interwał:   6h' in unknown.stdout
+    del env['TEST_VERSION_CHECK_FAIL']
     env['TEST_START'] = '1'
     result = subprocess.run(['bash', str(d / 'cli'), 'status'], env=env, text=True, capture_output=True)
     assert result.returncode == 1 and 'Przykładowy błąd usługi' in result.stdout

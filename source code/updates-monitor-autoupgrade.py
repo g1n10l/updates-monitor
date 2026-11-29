@@ -32,12 +32,13 @@ def atomic_write(path, text, mode):
             os.unlink(temporary)
 
 
-def credential():
+def credential(persist=True):
     supplied = os.environ.get('UPDATES_MONITOR_GITHUB_TOKEN', '').strip()
     if supplied:
         if '\n' in supplied or '\r' in supplied:
             raise ValueError('Nieprawidłowy token GitHub.')
-        atomic_write(TOKEN_FILE, supplied + '\n', 0o600)
+        if persist:
+            atomic_write(TOKEN_FILE, supplied + '\n', 0o600)
         return supplied
     if TOKEN_FILE.exists():
         info = TOKEN_FILE.stat()
@@ -82,7 +83,7 @@ def download(url, token, limit, binary=False):
         headers['Authorization'] = 'Bearer ' + token
     request = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.build_opener(Redirect()).open(request, timeout=60) as response:
+        with urllib.request.build_opener(Redirect()).open(request, timeout=60 if binary else 15) as response:
             data = response.read(limit + 1)
     except urllib.error.HTTPError as exc:
         raise ValueError('GitHub HTTP %s. Dla prywatnego repozytorium ustaw UPDATES_MONITOR_GITHUB_TOKEN z uprawnieniem Contents: read.' % exc.code) from None
@@ -119,11 +120,40 @@ def validate_deb(package, target, work):
         raise ValueError('Niezgodna nazwa, wersja lub architektura pakietu DEB.')
 
 
-def upgrade(current, kind, token):
+def latest_release(token):
     release = json.loads(download(API + '/releases/latest', token, 2 * 1024 * 1024))
     if not isinstance(release, dict) or release.get('draft') or release.get('prerelease'):
         raise ValueError('Brak poprawnego stabilnego wydania GitHub.')
     tag = release.get('tag_name', '')
+    version(tag)
+    return release
+
+
+def check_status(current):
+    print('\nWERSJA UPDATES-MONITOR')
+    print('  Zainstalowana: ' + current)
+    try:
+        release = latest_release(credential(persist=False))
+        tag = release['tag_name'].lstrip('v')
+        latest = version(tag)
+        installed = version(current)
+        print('  GitHub:        ' + tag)
+        if latest > installed:
+            print('  Aktualizacja updates-monitor dostępna (%s)' % tag)
+        elif latest == installed:
+            print('  Zainstalowana jest aktualna wersja.')
+        else:
+            print('  Zainstalowana wersja jest nowsza od wydania GitHub.')
+        return 0
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        print('  Stan:         nieznany')
+        print('  Powód:        ' + str(exc))
+        return 1
+
+
+def upgrade(current, kind, token):
+    release = latest_release(token)
+    tag = release['tag_name']
     latest = version(tag)
     if latest <= version(current):
         print('Brak nowszej wersji updates-monitor. Zainstalowana: %s; GitHub: %s.' % (current, tag.lstrip('v')))
@@ -177,8 +207,10 @@ def upgrade(current, kind, token):
 def main():
     if os.geteuid() != 0:
         raise ValueError('Wymagane uprawnienia root.')
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('--scheduled', '--disable')):
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('--scheduled', '--disable', '--check')):
         raise ValueError('Uruchom: updates-monitor autoupgrade')
+    if sys.argv[-1] == '--check':
+        sys.exit(check_status(sys.argv[1]))
     if sys.argv[-1] == '--disable':
         if CRON_FILE.exists():
             CRON_FILE.unlink()

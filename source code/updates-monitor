@@ -97,6 +97,9 @@ PYCODE
     then
         result=1
     fi
+    if ! /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --check; then
+        result=1
+    fi
     if [[ $service_failed == 1 ]]; then
         echo
         echo 'Ostatnie błędy usługi (do 10 wpisów z journalctl, także z poprzednich uruchomień):'

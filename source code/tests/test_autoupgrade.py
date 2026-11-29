@@ -2,6 +2,7 @@
 """Self-update decisions, failed downloads, package validation and 12-hour opt-in."""
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -134,6 +135,32 @@ class Autoupgrade(unittest.TestCase):
             with self.assertRaises(OSError):
                 m.upgrade('0.5.17-2', 'deb', '')
             run.assert_not_called()
+
+    def test_status_version_comparison_without_updates_or_schedule_changes(self):
+        for current, expected in [('0.5.17-2', 'Aktualizacja updates-monitor dostępna (0.5.18-1)'),
+                                  ('0.5.18-1', 'Zainstalowana jest aktualna wersja.'),
+                                  ('0.5.19-1', 'Zainstalowana wersja jest nowsza od wydania GitHub.')]:
+            output = io.StringIO()
+            with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'credential', return_value='') as credential, patch.object(m, 'atomic_write') as write, patch.object(m.subprocess, 'run') as run, patch('sys.stdout', output):
+                self.assertEqual(m.check_status(current), 0)
+                self.assertIn(expected, output.getvalue())
+                self.assertIn('GitHub:        0.5.18-1', output.getvalue())
+                credential.assert_called_once_with(persist=False)
+                write.assert_not_called()
+                run.assert_not_called()
+
+    def test_status_reports_unknown_on_network_or_release_errors(self):
+        for failure in [OSError('offline'), ValueError('invalid release')]:
+            output = io.StringIO()
+            with patch.object(m, 'credential', return_value=''), patch.object(m, 'download', side_effect=failure), patch('sys.stdout', output):
+                self.assertEqual(m.check_status('0.5.17-2'), 1)
+                self.assertIn('Stan:         nieznany', output.getvalue())
+                self.assertNotIn('aktualna wersja', output.getvalue())
+
+    def test_status_environment_token_is_not_saved(self):
+        with patch.dict(os.environ, {'UPDATES_MONITOR_GITHUB_TOKEN': 'test-secret'}), patch.object(m, 'atomic_write') as write:
+            self.assertEqual(m.credential(persist=False), 'test-secret')
+            write.assert_not_called()
 
     def test_rpm_and_run_installers(self):
         for kind, name in [('rpm', 'updates-monitor-0.5.18-1.noarch.rpm'), ('run', 'updates-monitor-0.5.18-1-installer.run')]:
