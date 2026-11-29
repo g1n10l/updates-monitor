@@ -1,228 +1,350 @@
 # updates-monitor
 
-`updates-monitor` checks for available system updates and sends current pending package counts to Zabbix. It does not install or remove packages.
+**updates-monitor shows which operating system updates are waiting to be installed and makes that information available in Zabbix.** It separates regular, security and kernel packages, checks whether a reboot is needed, and reports the health of its own checks. Administrators can inspect the same information from the command line.
 
-## What it monitors
+The current software release is **0.5.19-2**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
 
-The results are split into three categories:
+## Intended systems and deployment status
 
-| Category | Zabbix alert |
+There are two package editions with a shared command-line interface, scheduler and Zabbix integration:
+
+- **DEB edition:** Debian and Ubuntu systems using APT, systemd and cron. A RUN installer is also available for these systems.
+- **RPM edition:** intended primarily for community distributions in the Red Hat family, including **AlmaLinux and Rocky Linux**, and other compatible community derivatives. The current build targets the Enterprise Linux 8/9 environment with **DNF 4**, `dnf-plugins-core`, systemd and cronie. Compatibility with another distribution must be checked against these requirements. Fedora, DNF 5 and every newer Enterprise Linux release are not automatically covered by this target.
+
+The RPM edition provides a DNF backend rather than a separate user workflow. Its intended audience includes administrators who use community Enterprise Linux distributions without a commercial support subscription. This does not imply certification or vendor support.
+
+**Validation status:** DEB installation and operation have been checked on Debian, including SELinux enforcing, permissive and disabled configurations. Ubuntu is an intended target but has not received the same installation validation. RPM builds and backend tests with simulated DNF data are available; installation and operation on a running AlmaLinux, Rocky Linux or RHEL system have **not yet been verified**. The RPM is experimental and unsigned.
+
+## How a check works, from installation to a Zabbix problem
+
+```mermaid
+flowchart TD
+    Cron["Cron: every minute"] --> Scheduler["Refresh health and evaluate schedule"]
+    Scheduler -->|scan due| Scan["Refresh repositories and classify candidates"]
+    Manual["Manual status command"] --> Scan
+    Scan --> State["state.json: package scan snapshot"]
+    Scheduler --> Health["health.json: schedule and reboot indicators"]
+    State --> Agent["Zabbix agent reads cached JSON"]
+    Health --> Agent
+    Agent -->|Zabbix polls every minute| Items["Dependent items and trigger evaluation"]
+    Items --> Problems["Current problems and scoped event correlation"]
+```
+
+### 1. Installation connects the components
+
+The installer places the scanner, scheduler, translation module, CLI, systemd units, cron entry, manuals and Zabbix integration files on the host. Package installation uses the system package manager to resolve required dependencies.
+
+If a Zabbix agent configuration is present, the installer adds an include for `/etc/zabbix/updates-monitor/agent.conf` and restarts an already active agent so it can load the new keys. It enables `cron.service` on Debian/Ubuntu or `crond.service` in the RPM edition. It does not install or configure a Zabbix server, create a Zabbix host, or import a template automatically.
+
+A new schedule defaults to **one check per day**. Existing schedule settings are preserved or migrated during an upgrade. The RUN installation has its own installation paths; package installations use the DEB or RPM paths listed below.
+
+### 2. Cron asks the scheduler what is due
+
+Cron starts `updates-monitor-scheduler.service` once per minute. A separate boot entry requests a scheduler run after 60 seconds. Checks become eligible after the first minute of uptime; actual execution depends on cron, service availability and network access.
+
+Each scheduler run refreshes monitoring health and checks whether the package scan interval has elapsed. If a scan is due, the scheduler starts `updates-monitor.service`. Locks prevent overlapping scheduler runs and concurrent package scans. The interval measures elapsed time since a scan attempt; it is not a fixed daily calendar appointment.
+
+On Debian/Ubuntu, the scheduler also watches the dpkg database. After a package installation, removal or configuration change, it requests another scan once package-manager locks are free, even if the normal interval has not elapsed. The RPM edition currently has no equivalent transaction-change scheduling shortcut.
+
+### 3. Health is refreshed independently of package scans
+
+The scheduler records whether automatic checks are enabled, whether cron is running, the check service state, the configured interval and the health timestamp. It also checks reboot indicators and whether the last package scan is newer than the installed-package database.
+
+`updates-monitor.service` is a **oneshot** service. An `inactive` state between successful scans is normal: the service finished its work. It does not mean that cron has stopped or that Zabbix cannot read the cached result. A failed service, disabled schedule, missing data and stale results have separate alerts.
+
+### 4. The scanner refreshes repositories and finds candidates
+
+**Debian/Ubuntu:** the scanner runs `apt-get update` with repository errors treated as failures. It then asks `python3-apt` to model a full upgrade. It counts planned upgrades, installations of new dependencies and any planned downgrades. Planned removals and packages that APT leaves unchanged are excluded. Under the same metadata and settings, the count should match the number of `Inst` entries in `apt-get -s dist-upgrade`.
+
+**RPM/DNF:** the scanner refreshes DNF metadata and uses `dnf repoquery --upgrades --latest-limit=1` to obtain package candidates. A second query selects candidates covered by security advisories. Results are deduplicated by package name and architecture. This is a candidate count, **not a resolved DNF transaction**; it does not promise the same count as a subsequent `dnf upgrade` transaction or include all dependencies that transaction may install.
+
+Neither scanner installs these operating system updates.
+
+### 5. Each package enters exactly one category
+
+| Category | Meaning |
 | --- | --- |
-| Regular updates | Blue alert showing the current count |
-| Security updates | Yellow alert showing the current count |
-| Kernel updates | Red alert showing the current count |
+| Regular | Candidates outside the security and kernel categories. |
+| Security | Non-kernel candidates identified as security updates by repository metadata. |
+| Kernel | Matching kernel packages, regardless of whether security metadata marks them as security updates. |
 
-**Restart notification:** Zabbix shows a warning naming the host when it requires a restart and a successful update check reports `0` regular, security, and kernel updates. See [Restart required after updates](#restart-required-after-updates) for the detection and recovery rules.
+Kernel classification takes precedence over security classification. The internal key `kernel_security` is retained for compatibility; it represents the kernel category, including matching kernel support packages on APT systems.
 
-**Kernel update notification:** A newer kernel image also triggers the single `Wymagany restart hosta` warning once a valid check confirms zero pending updates. See [New kernel restart recommendation](#new-kernel-restart-recommendation).
+The categories are disjoint. Their sum describes the **current** pending packages; results from consecutive checks are never added together. Five pending packages plus three newly available packages gives eight. Checking those same packages again still gives eight. After packages are installed, the next successful scan reduces the count. There is no separate **Total/Razem** row in the CLI or template.
 
-Zabbix also receives the time of the last check, the schedule status, and the service status. The [Zabbix template](template/updates-monitor.json) is included in the installation package at `/usr/share/updates-monitor/zabbix-updates-monitor.json`. The installer configures an existing Zabbix agent or agent 2 to read the results. Install and configure the agent separately.
+APT identifies security origins by an archive name ending in `-security`. Custom repositories and some Ubuntu ESM sources may therefore appear in the regular category. DNF security classification depends on repository `updateinfo` advisories; missing advisories can also cause security updates to appear as regular updates.
 
-## Restart required after updates
+### 6. Distribution release availability is checked separately
 
-The scheduler reports reboot status in `updates.monitor.reboot_required` through the existing health item. Zabbix raises a warning containing the host name when a restart is required and a valid scan shows zero regular, security and kernel updates. It closes the warning only after both reboot sources confirm no restart is needed and a valid scan exists; unknown data do not confirm recovery. The status is refreshed on each scheduler tick, normally once per minute, independently of the update scan interval. The agent and Zabbix polling add delay.
+On **Debian**, the scanner reads official HTTPS release metadata for `stable` and, when needed, `oldstable`. It offers only a confirmed next major release. A newer point release alone does not generate a distribution-upgrade alert, and very old installations may return an unknown result if the next supported step cannot be confirmed.
 
-On Debian and Ubuntu the check uses `/run/reboot-required`, which only reflects packages that create the marker. On RHEL-compatible systems it runs `dnf needs-restarting -r` from `dnf-plugins-core` as the scheduler user. A missing tool, unrecognized result, failed check or old agent reports status 2 (unknown), not a clear result. Monitoring covers host reboots; individual services may also require a restart. The alert does not restart a host.
+On **Ubuntu**, it runs `do-release-upgrade -c`, using the host's configured release policy. This requires `ubuntu-release-upgrader-core`.
 
-Update the installed monitor on each host and import the updated template. A template imported before the new monitor reports an unknown reboot status until the host is upgraded. Existing agent keys are unchanged.
+The RPM backend currently reports distribution release detection as **unsupported/unknown**. It does not recommend or perform an AlmaLinux, Rocky Linux or other Enterprise Linux major-version migration.
 
-## New kernel restart recommendation
+This release check is distinct from APT's `dist-upgrade` package plan within the configured repositories. It changes no repositories and starts no distribution upgrade.
 
-The Zabbix item `updates.monitor.kernel_update_pending` compares the running kernel version with kernel images of the same flavour or architecture in `/boot`. A newer image yields 1; no newer image yields 0; an unsupported version format, missing images or comparison error yields 2 (unknown). The combined warning names the host when either this value or the system reboot indicator is 1, a valid scan after the latest package database change shows all three categories at zero, and the check service is idle. Both restart sources must report 0 before the warning closes; unknown data do not close it.
+### 7. Results are published as a consistent local snapshot
 
-This is a recommendation based on files in `/boot`, not proof that the bootloader is configured to load the newer image. Retained or manually installed images can influence the result. It is independent of the system reboot-required marker; both sources feed one warning. A separate boot partition must be mounted for the check. The scheduler refreshes the result on each tick, normally once per minute.
+A successful scan writes `/run/updates-monitor/state.json` atomically. It contains the program version, the three counters, a validity flag, the successful check timestamp and distribution release information. Replacing the file atomically prevents readers from seeing a partially written JSON document.
 
-## When checks run
+If a scan fails, the scanner retains the previous counts and marks the result `valid: 0`. The previous successful timestamp remains available. With no previous result, the fallback is an invalid snapshot with zero counters. **Invalid zero counters do not establish that the host is up to date.**
 
-- The default interval is **one day**. Available values are `2h`, `6h`, `12h`, `1D`, `5D`, `10D`, `15D`, and `30D`.
-- Cron checks the schedule every minute. The first check is scheduled about one minute after boot.
-- On Debian and Ubuntu, a change to the dpkg package database schedules another check after the package manager releases its locks. Installing updates can therefore change the counts without a reboot, usually within a minute.
-- After a reboot, the counts start at zero and the result remains marked invalid until the first successful check. After an error, the previous counts are retained but marked invalid.
+The scheduler publishes health separately in `/run/updates-monitor/health.json`. Runtime files are recreated after reboot; the saved schedule remains in `/etc/updates-monitor/schedule.json`.
 
-Each successful check counts the packages currently waiting to be installed. Five waiting packages plus three new ones means eight; checking those same eight again still reports eight. Installed packages disappear from the count. The total is the sum of the three disjoint categories. Debian includes upgrades and all new dependencies in the APT full-upgrade plan, matching `apt-get -s dist-upgrade` with the same metadata and configuration. Failed checks retain the last counts and mark them invalid.
+### 8. The Zabbix agent reads the snapshots
 
-Checks use package repository metadata. Timely results require repository access and a running cron service.
+Two agent keys expose cached JSON:
+
+- `updates.monitor.raw` reads package-scan results.
+- `updates.monitor.health` reads scheduler and reboot health.
+
+The supplied Zabbix 7.4 template polls each key every minute. Dependent items extract individual fields from those responses. Agent reads do not start a scan, and the monitor does not push results directly to Zabbix. Network availability and Zabbix polling add delay after a local result changes.
+
+Package counters from invalid scans are not accepted as fresh values. Previous valid values remain available, while validity and freshness alerts report the problem.
+
+### 9. Changed counts replace the previous category problem
+
+Each nonzero category can raise a problem whose name contains its count. When a count changes, the template accepts the new value and creates a new event. The supplied global correlation rule closes the preceding problem for the **same host and category**. It does not close another host's problem or another category's problem.
+
+For example, a regular-update problem with count 5 is replaced by one with count 8 after three new packages become available. Another read of 8 creates no duplicate event. A valid count of zero allows the category trigger to recover.
+
+This behavior requires both the template and the **global event correlation rule**. Importing the template alone does not install the rule. Existing untagged problems from older templates may need a one-time manual close during migration.
+
+Default severities are **Information** for regular packages, **Warning** for security packages and **Disaster** for kernel packages. Their display colors follow the Zabbix configuration and theme.
+
+### 10. Reboot status is evaluated against fresh package data
+
+The scheduler combines two sources:
+
+- **System reboot indication:** `/run/reboot-required` on Debian/Ubuntu, or `dnf needs-restarting -r` in the RPM edition. The Debian marker depends on packages creating it. DNF output is checked explicitly because exit code 1 can also indicate an error.
+- **Newer installed kernel image:** comparison of the running kernel with matching images in `/boot`. The comparison is restricted to the matching kernel flavour or architecture. Missing images or unsupported version formats produce an unknown result.
+
+Each source uses `0` for no reboot indication, `1` for reboot needed/recommended and `2` for unknown. The combined result is 1 if either source requests a reboot, 0 only when both report 0, and 2 otherwise.
+
+The default **Host reboot required** problem opens only when all of these conditions hold:
+
+1. At least one reboot source reports 1.
+2. The last package scan is valid and all three package counters are zero.
+3. That scan is newer than the installed-package database.
+4. The check service is idle and the health timestamp is no more than 180 seconds old.
+
+Recovery requires a valid scan and both reboot sources reporting 0. Unknown data do not confirm recovery. A separate warning covers an unknown system reboot indication. A legacy kernel-only trigger remains disabled in the export to avoid duplicate reboot alerts.
+
+The kernel comparison is a recommendation based on files in `/boot`, not proof that the bootloader will select a particular image. The boot partition must be mounted. RPM scan freshness currently recognises SQLite RPM databases and their WAL files; an unrecognised database layout cannot confirm freshness and can prevent the combined reboot alert from opening.
+
+The tool reports reboot requirements. It never reboots the host or restarts application services to apply their updates.
 
 ## Installation
 
 ### Debian and Ubuntu
 
-This repository is public. The download commands use `curl` and require no GitHub account or token.
-
-Download the [DEB package, version 0.5.19-2](install/updates-monitor_0.5.19-2_all.deb). The commands below stop on a download or checksum failure.
+Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-2/updates-monitor_0.5.19-2_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
 
 ```sh
 curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-2_all.deb &&
 echo 'dcc82d94ae7a614ce5c6071e1ae87513a3872a813065a7a54ceafa823a364b91  updates-monitor.deb' | sha256sum -c - &&
-sudo dpkg -i updates-monitor.deb
+sudo apt-get install ./updates-monitor.deb
 ```
 
-The archive installer also checks the adjacent `.deb.sha256` file and the DEB format before invoking APT. Keep the package and its checksum file together.
+Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron. Install and configure Zabbix agent or agent 2 separately for Zabbix monitoring. Ubuntu release detection additionally needs `ubuntu-release-upgrader-core`.
 
-Debian revision `0.5.13-2` fixes installation and result writes after SELinux tools have been removed while the kernel remains in permissive mode. Systems without SELinux need no SELinux tools. With SELinux enabled and its tools present, runtime labeling remains supported. Enforcing mode requires `semanage` and `restorecon`; the installer reports missing tools rather than disabling enforcement. The package was installed and checked on Debian 13 hosts with SELinux enforcing, permissive and disabled. Automated regression tests cover these variants. Ubuntu installation has not been tested.
+The optional [RUN installer](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-2/updates-monitor-0.5.19-2-installer.run) installs under `/usr/local`; verify it against the [release checksums](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-2/SHA256SUMS) before running it. Use one installation format per host. The DEB installer rejects a detected legacy `/usr/local` scanner rather than overwriting it.
 
-The package depends on `python3`, `python3-apt`, `apt`, `systemd`, `util-linux`, and `cron`. If `dpkg` reports missing dependencies, run `sudo apt --fix-broken install`.
+### Community Red Hat family distributions
 
-The RUN installer can be built from [source](source%20code/build-installer.py). It installs into `/usr/local` and does not provide a package manager uninstall command.
-
-To remove the package and its configuration:
+The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-2/updates-monitor-0.5.19-2.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
 
 ```sh
-sudo apt purge updates-monitor
-```
-
-### Red Hat family
-
-The [RPM package, version 0.5.19-2](install/updates-monitor-0.5.19-2.noarch.rpm), is experimental. It has not been verified on a running RHEL system and is unsigned.
-
-```sh
-curl -fL -o updates-monitor-0.5.19-2.noarch.rpm https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor-0.5.19-2.noarch.rpm &&
+curl -fL -o updates-monitor-0.5.19-2.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-2/updates-monitor-0.5.19-2.noarch.rpm &&
 echo '2ce4fb6f98940bc2e2a5d7885fc3b80e76873bbd20bde65969fb6f0cb7b2eec5  updates-monitor-0.5.19-2.noarch.rpm' | sha256sum -c - &&
-sudo dnf install updates-monitor-0.5.19-2.noarch.rpm
+sudo dnf install ./updates-monitor-0.5.19-2.noarch.rpm
 ```
 
-To remove it, run `sudo dnf remove updates-monitor`. Configuration and schedule files may remain after removing the RPM.
+RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils` and `policycoreutils-python-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.
 
-## Usage
+### SELinux
+
+The DEB and RUN installers handle systems with SELinux disabled, permissive or enforcing. Enforcing installations require `semanage` and `restorecon`. A permissive SELinux filesystem left mounted after those tools were removed does not by itself prevent the DEB/RUN installation.
+
+The RPM declares SELinux tools as dependencies and uses them when SELinux is present. With a detected Zabbix agent, installation configures the runtime directory as `zabbix_runtime_t`; runtime writers restore file contexts. The installer does not disable SELinux. Actual RPM behavior under enforcing SELinux still needs validation on a target system.
+
+## Functions and commands
+
+### Inspect the current state
 
 ```sh
-sudo updates-monitor status        # Run a check and display the results
-sudo updates-monitor interval 0    # Disable automatic checks
-sudo updates-monitor interval 2h   # Check every 2 hours
-sudo updates-monitor interval 6h   # Check every 6 hours
-sudo updates-monitor interval 12h  # Check every 12 hours
-sudo updates-monitor interval 1D   # Check every day
-sudo updates-monitor interval 5D   # Check every 5 days
-sudo updates-monitor interval 10D  # Check every 10 days
-sudo updates-monitor interval 15D  # Check every 15 days
-sudo updates-monitor interval 30D  # Check every 30 days
-man updates-monitor                # Show the manual
+sudo updates-monitor --lang en status
 ```
 
-Setting any nonzero interval enables automatic checks. `interval 0` disables them, but a manual `status` command still runs a check. A disabled schedule is reported in Zabbix. Package changes on Debian and Ubuntu can also trigger a check when automatic checks are enabled.
+`status` starts a fresh package check, reads reboot and schedule information, prints the version and hostname in its first line, and displays the results. It also checks the newest stable GitHub release of updates-monitor. It does not enable automatic self-updates.
 
-`status` displays current pending package counts, the last successful check, restart status, the interval, and service status. The service performs one check and may show as `inactive` after it finishes. If a check fails, `status` also shows recent errors from `journalctl`.
+If a package scan fails, the CLI reports the failure and prints recent service logs. If only the GitHub version lookup fails, the package summary is still displayed, but the version status is unknown and the command returns a nonzero exit status. Use the summary and service logs to distinguish these cases.
 
-Check the installed version and view service details with:
+### Set or disable scheduled package checks
 
 ```sh
-dpkg-query -W updates-monitor                         # Debian and Ubuntu
-rpm -q updates-monitor                                # RHEL-compatible systems
-systemctl status updates-monitor.service --no-pager   # Check service state
-journalctl -u updates-monitor.service -n 50 --no-pager # Read recent service logs
+sudo updates-monitor interval 6h
+sudo updates-monitor interval 1D
+sudo updates-monitor interval 0
 ```
 
-## Zabbix and files
+Supported intervals are `2h`, `6h`, `12h`, `1D`, `5D`, `10D`, `15D` and `30D`. Setting a nonzero interval enables scheduled checks. `interval 0` disables scheduled package scans while manual `status` remains available. The scheduler continues publishing health, and Zabbix can report that automatic checks are disabled. This setting is independent of automatic updates of the monitor itself.
 
-Import the [template](template/updates-monitor.json) or `/usr/share/updates-monitor/zabbix-updates-monitor.json` into Zabbix, then link `updates-monitor` to the host. Set `Server` and, if using active checks, `ServerActive` in the agent configuration.
-
-| Path | Purpose |
-| --- | --- |
-| `/etc/cron.d/updates-monitor` | Cron jobs |
-| `/etc/updates-monitor/schedule.json` | Schedule status and interval |
-| `/etc/zabbix/updates-monitor/agent.conf` | Zabbix agent keys |
-| `/run/updates-monitor/state.json` | Package counts and result validity |
-| `/run/updates-monitor/health.json` | Service and schedule status |
-
-## Counting limits
-
-On Debian and Ubuntu, the script identifies security archives by the `-security` suffix and examines a `full-upgrade` plan. All kernel upgrades and new kernel packages are counted in the kernel category, regardless of source. Custom repositories and some Ubuntu ESM updates may be counted as regular updates. New dependencies are included; removals and packages kept back by APT are excluded.
-
-For the RPM version, security classification depends on DNF repository `updateinfo` metadata. Each check counts current package candidates, not vulnerabilities.
-
-Created by **G1n10L**.
-
-
-## Source code and builds
-
-The complete source code, package definitions and tests are in
-[`source code/`](source%20code/). Ready-built packages remain in
-[`install/`](install/), and the published Zabbix template is in
-[`template/`](template/).
-
-```text
-updates-monitor/
-├── source code/        # Source code, documentation, packaging and tests
-├── install/            # DEB and RPM packages
-└── template/           # Published Zabbix template
-```
-
-From the repository root, build packages with:
-
-```sh
-python3 "source code/build-deb.py"
-python3 "source code/build-installer.py"
-bash "source code/redhat/build-rpm.sh"
-```
-
-The RPM build requires the tools described in the
-[RPM build notes](source%20code/redhat/README.txt). Generated files go to
-`install/`. The [source manual](source%20code/README.md) and
-[Polish instructions](source%20code/README.txt) describe operation and packaging.
-
-Run the isolated checks with:
-
-```sh
-for test in "source code"/tests/test_*.py; do
-    python3 "$test" || exit 1
-done
-```
-
-## Updating problem counts in Zabbix
-
-Import the updated template, then run `setup-zabbix-correlation.py --url https://YOUR-ZABBIX/api_jsonrpc.php` from the source directory with a Super admin token in `ZABBIX_API_TOKEN`. Use `--ca-file` for a private CA. DEB and RPM packages install a copy in `/usr/share/updates-monitor/`. This creates or updates the scoped rule defined in `zabbix-updates-monitor-correlation.json`; a template import alone cannot install the global correlation rule.
-
-The rule matches both the old and new `updates-monitor.component=package-count` tags and the same `updates-monitor.scope` tag, containing the host and category. It closes only the previous matching problem. Count items discard unchanged values, so periodic reads do not create duplicate events. The Problems widget can keep its normal layout with operational data hidden and the count in the problem name. Existing untagged problems from earlier templates require a one-time close after migration; their history remains available.
-
-The three categories remain disjoint. Repeated checks do not add the same packages again. The aggregate Razem row and updates.monitor.total item have been removed.
-
-## Distribution release upgrades
-
-The CLI includes a separate DISTRIBUTION / DIST-UPGRADE status, and the template has a Warning trigger for an available distribution release upgrade. Debian checks the official HTTPS stable Release metadata and, for older systems, oldstable, offering only the next major version. Point releases do not raise the alert. Ubuntu uses `do-release-upgrade -c`, respecting the host release policy; install `ubuntu-release-upgrader-core` to enable this check. Missing tools, unsupported systems, network and metadata errors report unknown, rather than no upgrade. Unknown does not close an existing upgrade problem. Release checks run with the package scan. No repositories are changed and no release upgrade is started. The experimental RPM build reports this check as unsupported.
-
-The dependent items are `updates.monitor.dist_upgrade.available` (0: no upgrade, 1: available, 2: unknown), `.current`, `.target`, and `.error`. Existing older raw states skip these fields until the host is updated. `apt dist-upgrade` remains the package plan within configured repositories; the release status is separate and is excluded from package totals.
-
-## Monitor and template versions
-
-The first output line shows the installed updates-monitor version, including its package revision. The aggregate Razem row and `updates.monitor.total` item are removed. The template compares `updates.monitor.version_code` with its own version and the minimum required version. A lower script or a lower template raises the same Warning trigger. An old script that does not report its version is treated as version zero. Numeric comparison includes all four components, so 0.5.10 is newer than 0.5.9 and revision 2 is newer than revision 1. This checks the updates-monitor template, not the Zabbix server software version.
-
-For automatic checks against GitHub Releases, configure `{$UPDATES.MONITOR.GITHUB.TOKEN}` as a secret macro using a dedicated fine-grained token with read-only Contents access to the repository. Enable the HTTP item `updates.monitor.latest.raw`, its two dependent latest items, and all three GitHub-specific triggers, then set `{$UPDATES.MONITOR.GITHUB.CHECK}` to 1. TLS certificate verification remains enabled. Checks run hourly and use published stable releases. Separate alerts compare the program and template versions against GitHub. They display `Aktualizacja updates-monitor dostępna (VERSION)` for an older program and `Aktualizacja template dostępna (VERSION)` for an older template, where VERSION is the latest GitHub release. Equal or newer versions do not raise these alerts. A separate trigger reports missing release data after one day. GitHub checks are disabled until credentials are configured; script/template comparison and the required minimum version remain active. Never embed a token in a template export.
-
-## Automatic updates of updates-monitor
-
-Run `sudo updates-monitor autoupgrade` to enable automatic updates of the monitor itself every 12 hours, at 00:00 and 12:00 in the host timezone. The command also checks immediately. It uses the newest stable GitHub Release and preserves the DEB, RPM or RUN installation format. Equal or older releases are skipped. The existing schedule for system package checks stays unchanged.
-
-For the private repository, supply a dedicated GitHub token with Contents: read through `UPDATES_MONITOR_GITHUB_TOKEN`, for example using `sudo --preserve-env=UPDATES_MONITOR_GITHUB_TOKEN updates-monitor autoupgrade` after setting that environment variable securely. The token is stored in `/etc/updates-monitor/github-token`, owned by root with mode 600, for scheduled checks. It is never placed in the cron entry or template. The Zabbix macro is configured separately.
-
-Downloads use authenticated GitHub asset API URLs and require the matching `.sha256` asset. A DEB is checked with `dpkg-deb --info`, `--control` and `--extract`, including package identity, version and maintainer script syntax, before APT runs. Missing assets, network errors, invalid packages and checksum mismatches stop installation. An unavailable release does not disable the schedule. GitHub Releases must contain the appropriate versioned installer and checksum; files committed only to the repository are not considered releases.
-
-The cron entry is `/etc/cron.d/updates-monitor-autoupgrade`; run `sudo updates-monitor no-autoupgrade` to disable automatic self-updates. Scheduled output goes to `/var/log/updates-monitor-autoupgrade.log`. Concurrent self-updates are blocked. The command updates the monitor on this host; import the new template into Zabbix separately.
-
-`sudo updates-monitor status` also checks the newest stable GitHub Release and displays the installed and available monitor versions. A newer release produces `Aktualizacja updates-monitor dostępna (VERSION)`. This check does not install anything or enable self-updates. It reads the same local token or environment variable as autoupgrade, without saving the supplied token. Failed checks display an unknown version status and cause a nonzero exit status while retaining the system package summary.
-
-## Language
-
-English and Polish are supported from version 0.5.19-1. Polish locales use
-Polish; C, POSIX and other locales use English. Selection follows
-`UPDATES_MONITOR_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`.
-Use `--lang` before the command to override the language for one invocation:
+### Choose the interface and manual language
 
 ```sh
 sudo updates-monitor --lang en status
 sudo updates-monitor --lang pl status
-sudo updates-monitor --lang en interval 6h
-sudo env UPDATES_MONITOR_LANG=en updates-monitor autoupgrade
 man -L en updates-monitor
 man -L pl updates-monitor
 ```
 
-The man page language follows the man command's locale. English is the default
-page; Polish is installed under `man/pl/man8`. `--lang` controls the program,
-not the man command. Installer messages also honor `UPDATES_MONITOR_LANG`.
+The program and installer messages support English and Polish. Language selection follows `UPDATES_MONITOR_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`. Polish locales select Polish; other locales, including `C` and `POSIX`, fall back to English. The CLI's `--lang en|pl` option takes precedence and must appear before the command. `updates-monitor --help` works without root privileges.
 
-For English Zabbix item names, alerts and value maps, import
-`zabbix-updates-monitor.en.json` from the package's `/usr/share/updates-monitor/`
-directory. This is an alternative translation of the same template, with the
-same UUIDs, item keys and trigger expressions. Importing it updates presentation
-text in an existing linked template. The Polish export remains available.
-The program's language does not change Zabbix presentation automatically.
+The man command selects its language separately. English is the default manual; Polish is installed in the `pl` locale directory. Changing the CLI language does not change Zabbix labels.
+
+### Keep the monitor itself up to date
+
+```sh
+sudo updates-monitor autoupgrade
+sudo updates-monitor no-autoupgrade
+```
+
+`autoupgrade` enables a local self-update schedule at **00:00 and 12:00 in the host timezone**, then checks immediately. It uses the newest stable GitHub Release, skips equal or older versions and preserves the installation format: DEB, RPM or RUN. It preserves the package-check schedule.
+
+Before installation, the updater downloads the matching checksum and verifies SHA-256. DEB validation includes `dpkg-deb --info`, `--control`, `--extract`, package identity and maintainer-script syntax. RPM validation checks package identity, version and architecture; RUN validation checks shell syntax and archive readability. Missing assets, incorrect checksums or invalid packages stop installation. Concurrent self-updates are blocked.
+
+`no-autoupgrade` removes the self-update cron entry. A self-update already running can finish. Disabling self-updates does not disable operating system update monitoring. Self-updates affect only this host's monitor; updating the Zabbix template is a separate step.
+
+The repository is public, so normal downloads and host-side release checks do not require a token. Where private-release access is needed, the host updater accepts `UPDATES_MONITOR_GITHUB_TOKEN` or `/etc/updates-monitor/github-token`. A saved token file must be owned by root with mode `600`. A supplied token can be saved when enabling self-updates; `status` only reads it. Credentials are not put in cron entries or forwarded to package installer scripts.
+
+### Connect Zabbix and configure count replacement
+
+1. Install a Zabbix agent or agent 2 and configure normal communication with your Zabbix server or proxy.
+2. Install updates-monitor on the monitored host.
+3. Import the [English template](template/updates-monitor.en.json) into **Zabbix 7.4**, then link **updates-monitor** to the host. A [Polish template](template/updates-monitor.json) is also available.
+4. Install the global package-count correlation rule using the helper below. Supply a Super admin API token securely through `ZABBIX_API_TOKEN`; use `--ca-file` if your server uses a private CA.
+5. Run a manual `status` check and allow time for the agent polling cycle.
+
+```sh
+python3 /usr/share/updates-monitor/setup-zabbix-correlation.py --url https://YOUR-ZABBIX/api_jsonrpc.php
+```
+
+DEB and RPM packages install the helper and templates in `/usr/share/updates-monitor/`. For a RUN installation, use the helper from the extracted installer or [source directory](source%20code/). The helper's `--dry-run` option shows the scoped rule without changing Zabbix. It creates or updates that rule; it does not import the template.
+
+The English and Polish templates share UUIDs, item keys and trigger logic. They are language alternatives of one template, not two independent templates to link simultaneously. Importing the other language updates presentation text on the existing template.
+
+To test the configured agent locally:
+
+```sh
+zabbix_agentd -t updates.monitor.raw
+zabbix_agentd -t updates.monitor.health
+```
+
+Use `zabbix_agent2` instead when that is the installed agent.
+
+### Track program and template versions
+
+The template compares the version reported by the host with its own version and a required minimum. Numeric comparison includes the package revision. A mismatch in either direction, or either component being below the minimum, raises a Warning. A monitor without a version field is treated as version zero. This compares the monitor with its **updates-monitor template**, not with the Zabbix server version.
+
+The relevant template macros are `{$UPDATES.MONITOR.VERSION}`, `{$UPDATES.MONITOR.VERSION.CODE}` and `{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}`. They are updated with software releases. Keep the host packages and imported template aligned.
+
+Optional GitHub release checking in Zabbix is disabled in the export. To enable it:
+
+1. Configure release access. For the public repository, remove the HTTP item's `Authorization` header when making unauthenticated requests. For private access, retain it and configure `{$UPDATES.MONITOR.GITHUB.TOKEN}` as a secret macro with a dedicated read-only token.
+2. Enable `updates.monitor.latest.raw`, `updates.monitor.latest.version` and `updates.monitor.latest.version_code`.
+3. Enable the three GitHub-specific triggers and set `{$UPDATES.MONITOR.GITHUB.CHECK}` to `1`.
+
+The HTTP item checks hourly with TLS certificate verification enabled. Separate warnings identify an older host program, an older template, or missing latest-release data for one day. Equal or newer versions do not raise the GitHub update warnings. Host-side CLI release checking and Zabbix-side release checking are configured independently. Never put a token in an exported template or commit it to the repository.
+
+### Understand the template's alerts
+
+| Alert | When it is raised |
+| --- | --- |
+| Regular, security or kernel updates available | A valid category count becomes nonzero or changes; the count is part of the problem name. |
+| Update check failed | Invalid scan results persist for two minutes while valid health shows the check service idle or failed. |
+| No update monitor data for 10 minutes | Zabbix receives no raw package data for ten minutes. Repeated cached data alone do not prove a recent scan. |
+| Automatic update checks are disabled | Valid health reports that the configured automatic-check mechanism is inactive. |
+| Update check service failed | Valid health reports a failed check unit. |
+| Update schedule status is unavailable | Health remains invalid for three minutes, is absent for five minutes, or its embedded timestamp is more than 180 seconds old. |
+| Update check result is outdated | With an active schedule, the last successful scan is older than the configured interval plus 20 minutes. |
+| Host reboot required | A reboot is indicated and all freshness, zero-package and idle-service conditions described above hold. |
+| Cannot determine whether a reboot is required | The system reboot indicator is unknown. |
+| Distribution upgrade available | A next release has been confirmed; recovery requires a confirmed no-upgrade result. |
+| Mismatched or outdated updates-monitor versions | Host and template versions differ, or either is below the required minimum. |
+| updates-monitor update available | Optional GitHub check reports a newer version than the installed host program. |
+| Template update available | Optional GitHub check reports a newer version than the imported template. |
+| Latest updates-monitor release data is unavailable | Optional latest-release data have been absent for one day. |
+
+Package-category severities are listed in the workflow above; the remaining enabled alerts use Warning. Optional GitHub alerts and the legacy kernel-only alert are disabled by default.
+
+### Inspect files, logs and service state
+
+| Location | Purpose |
+| --- | --- |
+| `/etc/updates-monitor/schedule.json` | Persistent automatic-check interval and enabled flag. |
+| `/run/updates-monitor/state.json` | Cached package counts, validity, check timestamp, release availability and monitor version. |
+| `/run/updates-monitor/health.json` | Scheduler health, service state, interval, freshness and reboot indicators. |
+| `/etc/cron.d/updates-monitor` | Minute-by-minute scheduler and boot entries. |
+| `/etc/cron.d/updates-monitor-autoupgrade` | Optional self-update schedule. |
+| `/var/log/updates-monitor-autoupgrade.log` | Output from scheduled self-updates. |
+| `/etc/zabbix/updates-monitor/agent.conf` | UserParameter definitions shared by agent and agent 2. |
+| `/usr/share/updates-monitor/` | DEB/RPM templates, correlation helper and reference agent configuration. |
+| `/usr/lib/updates-monitor/` | DEB runtime modules. |
+| `/usr/libexec/updates-monitor/` | RPM runtime modules. |
+| `/usr/local/lib/updates-monitor/` | RUN runtime modules. |
+
+DEB/RPM install the CLI as `/usr/sbin/updates-monitor`; RUN uses `/usr/local/sbin/updates-monitor`. Check-service state codes are `0` inactive, `1` activating, `2` active, `3` deactivating and `4` failed. Distribution availability codes are `0` no confirmed upgrade, `1` available and `2` unknown/unsupported. Reboot codes are defined in the workflow above.
+
+```sh
+journalctl -u updates-monitor.service -n 50 --no-pager
+journalctl -u updates-monitor-scheduler.service -n 50 --no-pager
+systemctl status updates-monitor.service updates-monitor-scheduler.service
+```
+
+A successful oneshot may show `inactive`; inspect the exit result, health and last successful scan together. Network/repository failures, missing metadata, stale scans and agent communication failures describe different stages and should be diagnosed separately.
+
+### Remove the package
+
+On Debian/Ubuntu, `sudo apt purge updates-monitor` removes the package and its saved schedule. On an RPM system, use `sudo dnf remove updates-monitor`; saved configuration and schedule data may remain. Removing the monitor does not remove its imported Zabbix template or historical events. The RUN installer currently has no bundled uninstaller.
+
+## Maintenance and documentation
+
+Published binaries and checksums are available under [GitHub Releases](https://github.com/g1n10l/updates-monitor/releases). The installed English and Polish man pages document CLI usage. [Source and build notes](source%20code/README.md) describe the repository layout and test entry points. Created by **G1n10L**.
+
+The following table compares implemented behavior. An implemented RPM feature still carries the experimental validation status described at the beginning of this document.
+
+## Feature comparison
+
+| Function | Debian / Ubuntu family | Community Red Hat family: AlmaLinux, Rocky Linux and compatible DNF 4 systems |
+| --- | --- | --- |
+| Installation format | DEB; optional RUN | Experimental, unsigned RPM |
+| Live installation and operation verified | Debian: yes; Ubuntu: not yet | Not yet |
+| Repository metadata refresh | APT | DNF |
+| Current regular/security/kernel counters | Yes, three disjoint categories | Yes, three disjoint categories |
+| Kernel candidates without a security advisory | Included in kernel category | Included in kernel category |
+| Security classification source | APT security archive origin | DNF updateinfo advisories |
+| Count matches a full package transaction | APT full-upgrade plan, including new dependencies, under matching metadata/settings | No; reports deduplicated upgrade candidates |
+| Includes newly required dependencies in the count | Yes, from the APT plan | No equivalent transaction-resolution guarantee |
+| Prevents repeated checks from accumulating counts | Yes | Yes |
+| Retains counts and marks scan invalid after failure | Yes | Yes |
+| Configurable scan intervals and manual status | Yes | Yes |
+| Scheduler and health refresh every minute | `cron.service` | `crond.service` |
+| Extra scan after package database changes | Yes, after dpkg locks are free | No; normal interval or manual scan |
+| Distribution release availability | Debian metadata; Ubuntu release-upgrader | Unsupported; reports unknown |
+| System reboot indication | `/run/reboot-required` | `dnf needs-restarting -r` |
+| Running-kernel versus installed-image comparison | Yes, for recognised flavours | Yes, for recognised architectures/version formats |
+| Scan freshness after package changes | dpkg database and lock checks | Recognised SQLite RPM database and WAL timestamps |
+| Reboot alert after valid zero-package scan | Yes, when all freshness conditions hold | Implemented; depends on recognised RPM database and valid reboot sources |
+| SELinux disabled/permissive/enforcing handling | Implemented; Debian modes tested | Implemented; target-system validation pending |
+| Zabbix agent and agent 2 integration | Yes, with a separately configured agent | Yes, with a separately configured agent |
+| English and Polish Zabbix templates | Yes | Same templates and item keys |
+| Replace old count problem when a count changes | Yes, with global correlation rule | Yes, with the same rule |
+| Scan, scheduler, service and freshness alerts | Yes | Yes |
+| Program/template version comparison | Yes | Yes |
+| Optional Zabbix GitHub release alerts | Yes; disabled by default | Yes; disabled by default |
+| Optional monitor self-updates every 12 hours | DEB/RUN format preserved | RPM format preserved |
+| English/Polish CLI, installer messages and manuals | Yes | Yes |
+| Installs monitored operating system updates | No | No |
+| Performs distribution migrations or host reboots | No | No |
