@@ -7,13 +7,49 @@ upmon_message() {
     shift 2
     printf "$upmon_text\n" "$@"
 }
+# A leftover configuration file alone does not prove the agent is installed.
+upmon_zabbix_agent() {
+    for upmon_agent in zabbix_agentd zabbix_agent2; do
+        if command -v "$upmon_agent" >/dev/null 2>&1; then
+            printf '%s\n' "$upmon_agent"
+            return 0
+        fi
+    done
+    for upmon_package in zabbix-agent zabbix-agent2; do
+        if command -v dpkg-query >/dev/null 2>&1; then
+            if [ "$(dpkg-query -W -f='${db:Status-Status}' "$upmon_package" 2>/dev/null)" = installed ]; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        elif command -v rpm >/dev/null 2>&1; then
+            if rpm -q --quiet "$upmon_package"; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+upmon_agent_error() {
+    if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+        printf '\033[31m' >&2
+        upmon_message "$@" >&2
+        printf '\033[0m' >&2
+    else
+        upmon_message "$@" >&2
+    fi
+}
 [[ $EUID == 0 ]] || { upmon_message 'Uruchom: sudo bash install-deb.sh [ścieżka-do-pakietu.deb]' 'Run: sudo bash install-deb.sh [path-to-package.deb]' >&2; exit 1; }
 [[ $# -le 1 ]] || { upmon_message 'Podaj najwyżej jedną ścieżkę do pakietu .deb.' 'Specify at most one .deb package path.' >&2; exit 2; }
+if ! upmon_zabbix_agent >/dev/null; then
+    upmon_agent_error 'Brak zabbix-agent lub zabbix-agent2. Zainstaluj agenta Zabbix i ponów instalację. Instalacja przerwana.' 'Neither zabbix-agent nor zabbix-agent2 is installed. Install a Zabbix agent and retry. Installation aborted.'
+    exit 1
+fi
 cd "$(dirname "$(readlink -f "$0")")"
-if [[ -f ./updates-monitor_0.5.19-3_all.deb ]]; then
-    default_pkg=./updates-monitor_0.5.19-3_all.deb
+if [[ -f ./updates-monitor_0.5.19-4_all.deb ]]; then
+    default_pkg=./updates-monitor_0.5.19-4_all.deb
 else
-    default_pkg=../install/updates-monitor_0.5.19-3_all.deb
+    default_pkg=../install/updates-monitor_0.5.19-4_all.deb
 fi
 pkg=${1:-$default_pkg}
 pkg=$(readlink -f "$pkg")

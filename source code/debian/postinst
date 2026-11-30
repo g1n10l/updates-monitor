@@ -13,7 +13,7 @@ for config in /etc/zabbix/zabbix_agentd.conf /etc/zabbix/zabbix_agent2.conf; do
     found=1
 done
 if [ "$found" -eq 0 ]; then
-    upmon_message 'Brak agenta Zabbix; wyniki nie będą dostępne w Zabbiksie do czasu instalacji i konfiguracji agenta.' 'No Zabbix agent; install and configure an agent to make results available in Zabbix.' >&2
+    upmon_message 'Brak standardowego pliku konfiguracji agenta Zabbix; dodaj Include=/etc/zabbix/updates-monitor/agent.conf do konfiguracji agenta.' 'No standard Zabbix agent configuration file; add Include=/etc/zabbix/updates-monitor/agent.conf to the agent configuration.' >&2
 fi
 if [ ! -e /etc/zabbix/updates-monitor/agent.conf ]; then
     install -Dm644 /usr/share/updates-monitor/agent.conf /etc/zabbix/updates-monitor/agent.conf

@@ -2,7 +2,7 @@
 
 **updates-monitor shows which operating system updates are waiting to be installed and makes that information available in Zabbix.** It separates regular, security and kernel packages, checks whether a reboot is needed, and reports the health of its own checks. Administrators can inspect the same information from the command line.
 
-The current software release is **0.5.19-3**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
+The current software release is **0.5.19-4**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
 
 ## Intended systems and deployment status
 
@@ -31,6 +31,8 @@ flowchart TD
 ```
 
 ### 1. Installation connects the components
+
+Install `zabbix-agent` or `zabbix-agent2` first. Both package installers abort before installing updates-monitor if neither agent is detected. Detection checks agent executables and installed packages; a leftover configuration file is insufficient. `updates-monitor status` reports a missing agent in red on a colour terminal, continues the remaining diagnostics and returns a nonzero exit status. `NO_COLOR` disables colour output.
 
 The installer places the scanner, scheduler, translation module, CLI, systemd units, cron entry, manuals and Zabbix integration files on the host. Package installation uses the system package manager to resolve required dependencies.
 
@@ -139,11 +141,11 @@ The tool reports reboot requirements. It never reboots the host or restarts appl
 
 ### Debian and Ubuntu
 
-Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-3/updates-monitor_0.5.19-3_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
+Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor_0.5.19-4_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-3_all.deb &&
-echo '9adb471935398f9bdd79abb60b2af6d9724b79975d834a695949713a5bf6c424  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-4_all.deb &&
+echo 'eab916d1ee30162a8694ffb1127780da7626a59f6d26e4bb83b42d9950342ea8  updates-monitor.deb' | sha256sum -c - &&
 sudo apt-get install ./updates-monitor.deb
 ```
 
@@ -152,12 +154,12 @@ Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron.
 
 ### Community Red Hat family distributions
 
-The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-3/updates-monitor-0.5.19-3.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
+The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor-0.5.19-4.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
 
 ```sh
-curl -fL -o updates-monitor-0.5.19-3.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-3/updates-monitor-0.5.19-3.noarch.rpm &&
-echo '72c98315e4f7c8ecbe84d3e77212488323d65f956c2a3fe4743deb55f8d58c68  updates-monitor-0.5.19-3.noarch.rpm' | sha256sum -c - &&
-sudo dnf install ./updates-monitor-0.5.19-3.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-4.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor-0.5.19-4.noarch.rpm &&
+echo 'e936158b09e52fa3f46e7b93ade6665b14e9fbc0799d4d505eb8e3972a2f4655  updates-monitor-0.5.19-4.noarch.rpm' | sha256sum -c - &&
+sudo dnf install ./updates-monitor-0.5.19-4.noarch.rpm
 ```
 
 RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils` and `policycoreutils-python-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.

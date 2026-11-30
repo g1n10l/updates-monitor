@@ -31,7 +31,7 @@ for pl,en in MESSAGES.items():
 spec=importlib.util.spec_from_file_location('i18n_autoupgrade', ROOT/'updates-monitor-autoupgrade.py')
 auto=importlib.util.module_from_spec(spec);spec.loader.exec_module(auto)
 with patch.dict(os.environ, {'UPDATES_MONITOR_LANG':'en'}, clear=True):
-    for latest,current,expected in [('0.5.20-1','0.5.19-3','update available'),('0.5.19-3','0.5.19-3','up to date'),('0.5.18-1','0.5.19-3','newer than')]:
+    for latest,current,expected in [('0.5.20-1','0.5.19-4','update available'),('0.5.19-4','0.5.19-4','up to date'),('0.5.18-1','0.5.19-4','newer than')]:
         output=io.StringIO()
         with patch.object(auto,'latest_release',return_value={'tag_name':latest}),patch.object(auto,'credential',return_value=''),contextlib.redirect_stdout(output):
             assert auto.check_status(current)==0
@@ -39,7 +39,7 @@ with patch.dict(os.environ, {'UPDATES_MONITOR_LANG':'en'}, clear=True):
         assert 'Zainstalowana' not in output.getvalue()
     output=io.StringIO()
     with patch.object(auto,'latest_release',side_effect=OSError('offline')),patch.object(auto,'credential',return_value=''),contextlib.redirect_stdout(output):
-        assert auto.check_status('0.5.19-3')==1
+        assert auto.check_status('0.5.19-4')==1
     assert 'Status:        unknown' in output.getvalue()
 
 for lang,expected in [('en','By default, updates are checked once per day.'),('pl','Domyślnie interwał sprawdzania aktualizacji jest ustawiony na 1 dzień.')]:

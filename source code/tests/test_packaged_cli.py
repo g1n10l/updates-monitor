@@ -55,6 +55,8 @@ case "$1" in
 esac
 ''')
     (d / 'systemctl').chmod(0o755)
+    (d / 'zabbix_agent2').write_text('#!/bin/sh\nexit 0\n')
+    (d / 'zabbix_agent2').chmod(0o755)
     env = dict(os.environ, PATH=tmp + ':' + os.environ['PATH'])
     env.pop('PYTHONPATH', None)
     for lang,title,regular in [('pl','PAKIETY DO ZAINSTALOWANIA','Regularne:'),('en','PACKAGES TO INSTALL','Regular:')]:

@@ -1,6 +1,6 @@
 Name:           updates-monitor
 Version:        0.5.19
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Monitor DNF updates for Zabbix
 License:        Proprietary
 URL:            https://github.com/g1n10l/updates-monitor
@@ -34,6 +34,50 @@ install -Dm644 zabbix-updates-monitor.json %{buildroot}%{_datadir}/updates-monit
 install -Dm644 zabbix-updates-monitor-correlation.json %{buildroot}%{_datadir}/updates-monitor/zabbix-updates-monitor-correlation.json
 install -Dm755 setup-zabbix-correlation.py %{buildroot}%{_datadir}/updates-monitor/setup-zabbix-correlation.py
 install -Dm644 README.txt %{buildroot}%{_docdir}/updates-monitor/README-redhat.txt
+
+%pre
+upmon_message() {
+    upmon_locale=${UPDATES_MONITOR_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}}}
+    case "$upmon_locale" in pl|pl_*|pl-*|pl.*) upmon_text=$1 ;; *) upmon_text=$2 ;; esac
+    shift 2
+    printf "$upmon_text\n" "$@"
+}
+# A leftover configuration file alone does not prove the agent is installed.
+upmon_zabbix_agent() {
+    for upmon_agent in zabbix_agentd zabbix_agent2; do
+        if command -v "$upmon_agent" >/dev/null 2>&1; then
+            printf '%s\n' "$upmon_agent"
+            return 0
+        fi
+    done
+    for upmon_package in zabbix-agent zabbix-agent2; do
+        if command -v dpkg-query >/dev/null 2>&1; then
+            if [ "$(dpkg-query -W -f='${db:Status-Status}' "$upmon_package" 2>/dev/null)" = installed ]; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        elif command -v rpm >/dev/null 2>&1; then
+            if rpm -q --quiet "$upmon_package"; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+upmon_agent_error() {
+    if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+        printf '\033[31m' >&2
+        upmon_message "$@" >&2
+        printf '\033[0m' >&2
+    else
+        upmon_message "$@" >&2
+    fi
+}
+if ! upmon_zabbix_agent >/dev/null; then
+    upmon_agent_error 'Brak zabbix-agent lub zabbix-agent2. Zainstaluj agenta Zabbix i ponów instalację. Instalacja przerwana.' 'Neither zabbix-agent nor zabbix-agent2 is installed. Install a Zabbix agent and retry. Installation aborted.'
+    exit 1
+fi
 
 %post
 if [ ! -e /etc/zabbix/updates-monitor/agent.conf ]; then

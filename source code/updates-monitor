@@ -6,6 +6,38 @@ upmon_message() {
     shift 2
     printf "$upmon_text\n" "$@"
 }
+# A leftover configuration file alone does not prove the agent is installed.
+upmon_zabbix_agent() {
+    for upmon_agent in zabbix_agentd zabbix_agent2; do
+        if command -v "$upmon_agent" >/dev/null 2>&1; then
+            printf '%s\n' "$upmon_agent"
+            return 0
+        fi
+    done
+    for upmon_package in zabbix-agent zabbix-agent2; do
+        if command -v dpkg-query >/dev/null 2>&1; then
+            if [ "$(dpkg-query -W -f='${db:Status-Status}' "$upmon_package" 2>/dev/null)" = installed ]; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        elif command -v rpm >/dev/null 2>&1; then
+            if rpm -q --quiet "$upmon_package"; then
+                printf '%s\n' "$upmon_package"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+upmon_agent_error() {
+    if [ -t 2 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR:-}" ]; then
+        printf '\033[31m' >&2
+        upmon_message "$@" >&2
+        printf '\033[0m' >&2
+    else
+        upmon_message "$@" >&2
+    fi
+}
 if [[ ${1:-} == --lang ]]; then
     [[ $# -ge 2 && ( $2 == en || $2 == pl ) ]] || { echo 'Usage: updates-monitor --lang en|pl COMMAND' >&2; exit 2; }
     export UPDATES_MONITOR_LANG=$2
@@ -21,7 +53,7 @@ if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-3'
+version='0.5.19-4'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-auto-upgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
@@ -33,6 +65,12 @@ if [[ $# == 1 && $1 == status ]]; then
     printf 'UPDATES MONITOR %s  %s\n' "$version" "$(hostname)"
     upmon_message 'Trwa sprawdzanie aktualizacji...' 'Checking for updates...'
     result=0
+    if agent=$(upmon_zabbix_agent); then
+        upmon_message 'Agent Zabbix: %s' 'Zabbix agent: %s' "$agent"
+    else
+        upmon_agent_error 'Brak zabbix-agent lub zabbix-agent2. Wyniki nie są udostępniane w Zabbiksie.' 'Neither zabbix-agent nor zabbix-agent2 is installed. Results are not available in Zabbix.'
+        result=1
+    fi
     service_failed=0
     if ! systemctl start updates-monitor.service; then
         upmon_message 'Kontrola nie powiodła się. Szczegóły: journalctl -u updates-monitor.service -n 50 --no-pager' 'The check failed. Details: journalctl -u updates-monitor.service -n 50 --no-pager' >&2

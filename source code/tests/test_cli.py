@@ -26,10 +26,13 @@ print('WERSJA UPDATES-MONITOR')
 if os.environ.get('TEST_VERSION_CHECK_FAIL'):
     print('Stan: nieznany')
     sys.exit(1)
-print('Aktualizacja updates-monitor dostępna (0.5.19-3)')
+print('Aktualizacja updates-monitor dostępna (0.5.19-4)')
 ''')
     (d / 'cli').write_text(source)
     fake = {
+        'zabbix_agentd': 'exit 0',
+        'dpkg-query': 'exit 1',
+        'rpm': 'exit 1',
         'systemctl': '''printf "systemctl %s\\n" "$*" >> "$TEST_LOG"
 case "$1" in
  start) [[ $* == *updates-monitor.service* ]] && exit "${TEST_START:-0}"; exit 0;;
@@ -55,7 +58,7 @@ echo 'Przykładowy błąd usługi' ''',
         if action == 'status':
             assert 'Interwał:   6h' in result.stdout and 'Cron:       active' in result.stdout
             assert 'Regularne:' in result.stdout and 'Restart niewymagany' in result.stdout
-            assert 'Aktualizacja updates-monitor dostępna (0.5.19-3)' in result.stdout
+            assert 'Aktualizacja updates-monitor dostępna (0.5.19-4)' in result.stdout
             assert 'Razem:' not in result.stdout
             assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip()), result.stdout
             assert 'journalctl' not in lines
@@ -149,4 +152,41 @@ echo 'Przykładowy błąd usługi' ''',
     result = subprocess.run(['bash', str(d / 'cli'), 'status'], env=env, text=True, capture_output=True)
     assert result.returncode == 1 and 'Przykładowy błąd usługi' in result.stdout
     assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip())
+    # Removing the agent must be reported even while other diagnostics run.
+    (d / 'zabbix_agentd').unlink()
+    env.pop('TEST_START', None)
+    for language, message in [('pl', 'Brak zabbix-agent lub zabbix-agent2'),
+                              ('en', 'Neither zabbix-agent nor zabbix-agent2')]:
+        missing = subprocess.run(['bash', str(d / 'cli'), '--lang', language, 'status'],
+                                 env=env, text=True, capture_output=True)
+        assert missing.returncode == 1 and message in missing.stderr, missing
+        assert 'Version' not in missing.stderr and '0.5.19-4' in missing.stdout
+        assert ('Regularne:' if language == 'pl' else 'Regular:') in missing.stdout
+    for no_color in (False, True):
+        master, slave = pty.openpty()
+        localized = dict(env, TERM='xterm', UPDATES_MONITOR_LANG='pl')
+        localized.pop('NO_COLOR', None)
+        if no_color:
+            localized['NO_COLOR'] = '1'
+        proc = subprocess.Popen(['bash', str(d / 'cli'), 'status'], stdout=slave,
+                                stderr=slave, env=localized)
+        os.close(slave)
+        output = b''
+        try:
+            while True:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError as exc:
+                    if exc.errno == errno.EIO:
+                        break
+                    raise
+                if not chunk:
+                    break
+                output += chunk
+        finally:
+            os.close(master)
+        assert proc.wait(timeout=10) == 1
+        expected = 'Brak zabbix-agent lub zabbix-agent2'.encode()
+        assert expected in output
+        assert (b'\033[31m' + expected in output) == (not no_color), output
 print('OK: status, interwał i usunięte polecenia start i stop')
