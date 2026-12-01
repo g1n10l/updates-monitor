@@ -6,7 +6,7 @@ systemd, dnf, cronie, python3 i util-linux. Nie instaluje agenta Zabbix.
 Budowanie na systemie docelowym z pakietem rpm-build:
   ./redhat/build-rpm.sh
 Instalacja i usunięcie powstałego pakietu:
-  sudo dnf install ./../install/updates-monitor-0.5.19-4.noarch.rpm
+  sudo dnf install ./../install/updates-monitor-0.5.19-5.noarch.rpm
   sudo dnf remove updates-monitor
 
 Polecenia: sudo updates-monitor status oraz sudo updates-monitor interval 1D.
@@ -60,6 +60,8 @@ AUTOMATYCZNA AKTUALIZACJA PROGRAMU
 
 sudo updates-monitor auto-upgrade włącza aktualizację samego programu co 12 godzin,
 o 00:00 i 12:00 czasu hosta, i od razu sprawdza najnowsze stabilne GitHub Release.
+Zaplanowane uruchomienie startuje do 30 minut później, ze stałym opóźnieniem
+dla danego hosta, aby hosty nie odpytywały GitHuba jednocześnie.
 Harmonogram kontroli pakietów systemowych pozostaje bez zmian. Wersje równe lub
 starsze są pomijane. Wymagany jest instalator DEB lub RPM odpowiadający
 obecnej instalacji i plik .sha256 w zasobach wydania. Suma i format pakietu są

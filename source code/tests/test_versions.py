@@ -71,3 +71,9 @@ http=items['updates.monitor.latest.raw']
 assert http['status']=='DISABLED' and http['verify_peer']=='YES' and http['verify_host']=='YES'
 assert http['delay']=='1h'
 print('OK: version header, numeric revision order, both mismatch directions, minimum version and optional GitHub')
+# The RPM spec stores the version and the revision separately.
+spec_text=(ROOT/'redhat/updates-monitor.spec').read_text()
+spec_version=re.search(r'^Version:\s*(\S+)',spec_text,re.M).group(1)
+spec_release=re.search(r'^Release:\s*(\d+)',spec_text,re.M).group(1)
+assert spec_version+'-'+spec_release==version,(spec_version,spec_release,version)
+print('OK: RPM spec Version-Release matches VERSION')

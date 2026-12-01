@@ -16,6 +16,9 @@ def tr(message):
 
 
 MESSAGES = {
+ 'Odrzucono przekierowanie bez HTTPS.': 'Rejected a redirect without HTTPS.',
+ 'W wydaniu GitHub brakuje jednoznacznego pliku: ': 'The GitHub release lacks a unique file: ',
+ 'Inny menedżer pakietów nadal blokuje APT.': 'Another package manager is still holding the APT lock.',
  'Obsługiwane są wyłącznie pakiety DEB i RPM.': 'Only DEB and RPM packages are supported.',
  '\nAUTOMATYCZNA AKTUALIZACJA UPDATES-MONITOR': '\nUPDATES-MONITOR AUTOMATIC UPDATES',
  '  Włączona (codziennie o 00:00 i 12:00)': '  Enabled (daily at 00:00 and 12:00)',

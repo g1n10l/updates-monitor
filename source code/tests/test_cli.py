@@ -26,7 +26,7 @@ print('WERSJA UPDATES-MONITOR')
 if os.environ.get('TEST_VERSION_CHECK_FAIL'):
     print('Stan: nieznany')
     sys.exit(1)
-print('Aktualizacja updates-monitor dostępna (0.5.19-4)')
+print('Aktualizacja updates-monitor dostępna (0.5.19-5)')
 ''')
     (d / 'cli').write_text(source)
     fake = {
@@ -58,7 +58,7 @@ echo 'Przykładowy błąd usługi' ''',
         if action == 'status':
             assert 'Interwał:   6h' in result.stdout and 'Cron:       active' in result.stdout
             assert 'Regularne:' in result.stdout and 'Restart niewymagany' in result.stdout
-            assert 'Aktualizacja updates-monitor dostępna (0.5.19-4)' in result.stdout
+            assert 'Aktualizacja updates-monitor dostępna (0.5.19-5)' in result.stdout
             assert 'Razem:' not in result.stdout
             assert result.stdout.splitlines()[0].startswith('UPDATES MONITOR ' + (ROOT/'VERSION').read_text().strip()), result.stdout
             assert 'journalctl' not in lines
@@ -160,7 +160,7 @@ echo 'Przykładowy błąd usługi' ''',
         missing = subprocess.run(['bash', str(d / 'cli'), '--lang', language, 'status'],
                                  env=env, text=True, capture_output=True)
         assert missing.returncode == 1 and message in missing.stderr, missing
-        assert 'Version' not in missing.stderr and '0.5.19-4' in missing.stdout
+        assert 'Version' not in missing.stderr and '0.5.19-5' in missing.stdout
         assert ('Regularne:' if language == 'pl' else 'Regular:') in missing.stdout
     for no_color in (False, True):
         master, slave = pty.openpty()

@@ -53,7 +53,7 @@ if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-4'
+version='0.5.19-5'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-auto-upgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable

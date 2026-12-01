@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Check APT updates without installing packages."""
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -15,9 +16,12 @@ import urllib.request
 
 import apt
 
-VERSION = '0.5.19-4'
+VERSION = '0.5.19-5'
 STATE = Path('/run/updates-monitor/state.json')
 EMPTY = {'monitor_version': VERSION, 'regular': 0, 'security': 0, 'kernel_security': 0, 'valid': 0, 'checked_at': 0}
+# Other APT clients, e.g. unattended-upgrades, hold these locks while they run.
+APT_LOCKS = (Path('/var/lib/apt/lists/lock'), Path('/var/lib/dpkg/lock-frontend'), Path('/var/lib/dpkg/lock'))
+LOCK_WAIT = 600
 KERNEL = re.compile(r'^linux-(image|headers|modules|modules-extra|signed-image|unsigned|tools|cloud-tools|kbuild|libc-dev|generic|virtual|aws|azure|gcp|kvm|oem|raspi|lowlatency|hwe)(-|$)')
 
 
@@ -126,10 +130,39 @@ def distribution_status():
     return result
 
 
+def apt_locks_free():
+    """Probe the APT and dpkg locks without keeping them."""
+    for path in APT_LOCKS:
+        try:
+            lock = path.open('r+')
+        except (FileNotFoundError, PermissionError):
+            # Without root the lock cannot be probed; apt-get reports its own error.
+            continue
+        with lock:
+            try:
+                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except (BlockingIOError, PermissionError):
+                return False
+    return True
+
+
+def wait_for_apt(timeout=None):
+    """Wait for another package manager instead of failing the check at once."""
+    deadline = time.monotonic() + (LOCK_WAIT if timeout is None else timeout)
+    while not apt_locks_free():
+        if time.monotonic() >= deadline:
+            raise RuntimeError(tr('Inny menedżer pakietów nadal blokuje APT.'))
+        time.sleep(5)
+
+
 def check():
     env = dict(os.environ, LC_ALL='C', DEBIAN_FRONTEND='noninteractive')
-    subprocess.run(['apt-get', '-o', 'APT::Update::Error-Mode=any', '-o', 'Acquire::Retries=2', 'update'],
+    wait_for_apt()
+    subprocess.run(['apt-get', '-o', 'APT::Update::Error-Mode=any', '-o', 'Acquire::Retries=2',
+                    '-o', 'DPkg::Lock::Timeout=' + str(LOCK_WAIT), 'update'],
                    check=True, timeout=900, env=env)
+    # Do not read package state while dpkg is still installing after the update.
+    wait_for_apt()
     cache = apt.Cache()
     # Analiza full-upgrade obejmuje nowe pakiety kernela; nie instaluje ani nie usuwa pakietów.
     cache.upgrade(dist_upgrade=True)

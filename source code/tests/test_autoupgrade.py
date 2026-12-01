@@ -23,9 +23,9 @@ spec.loader.exec_module(m)
 
 class Autoupgrade(unittest.TestCase):
     def setUp(self):
-        self.name = 'updates-monitor_0.5.19-4_all.deb'
+        self.name = 'updates-monitor_0.5.19-5_all.deb'
         self.payload = b'fake DEB used only with mocked package tools'
-        self.release = {'tag_name': 'v0.5.19-4', 'assets': [
+        self.release = {'tag_name': 'v0.5.19-5', 'assets': [
             {'name': name, 'url': m.API+'/releases/assets/'+str(i)}
             for i, name in enumerate([self.name, self.name+'.sha256'])]}
         self.checksum = (hashlib.sha256(self.payload).hexdigest()+'  '+self.name+'\n').encode()
@@ -36,13 +36,62 @@ class Autoupgrade(unittest.TestCase):
         return self.checksum if url.endswith('/1') else self.payload
 
     def test_version_order_and_no_downgrade(self):
-        self.assertGreater(m.version('0.5.19-4'), m.version('0.5.17-9'))
+        self.assertGreater(m.version('0.5.19-5'), m.version('0.5.17-9'))
         self.assertGreater(m.version('0.5.18-2'), m.version('0.5.18-1'))
         with patch.object(m, 'download', side_effect=self.download) as download, patch.object(m.subprocess, 'run') as run:
-            for current in ['0.5.19-4', '0.5.20-1']:
+            for current in ['0.5.19-5', '0.5.20-1']:
                 m.upgrade(current, 'deb', '')
             self.assertEqual(download.call_count, 2)
             run.assert_not_called()
+
+    def test_deb_install_is_noninteractive_and_keeps_changed_conffiles(self):
+        with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'validate_deb'), patch.object(m.subprocess, 'run') as run:
+            m.upgrade('0.5.17-2', 'deb', '')
+            args, kwargs = run.call_args
+            self.assertIn('Dpkg::Options::=--force-confold', args[0])
+            self.assertIn('Dpkg::Options::=--force-confdef', args[0])
+            self.assertIn('DPkg::Lock::Timeout=600', args[0])
+            self.assertEqual(kwargs['env']['DEBIAN_FRONTEND'], 'noninteractive')
+
+    def test_release_tag_requires_revision(self):
+        for tag in ['v0.5.20', '0.5.20', 'v0.5.20-', 'v0.5.20-01']:
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                m.version(tag)
+        self.assertEqual(m.version('v0.5.19-5'), (0, 5, 19, 5))
+
+    def test_scheduled_run_waits_per_host_before_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            machine = Path(tmp)/'machine-id'
+            machine.write_text('0123456789abcdef\n')
+            with patch.object(m, 'MACHINE_ID', machine), patch.object(m.socket, 'gethostname', return_value='host-a'):
+                first = m.scheduled_delay()
+                self.assertEqual(first, m.scheduled_delay())
+                self.assertTrue(0 <= first < m.SPREAD_SECONDS)
+            delays = set()
+            for i in range(20):
+                with patch.object(m, 'MACHINE_ID', Path(tmp)/'missing'), patch.object(m.socket, 'gethostname', return_value='host-%d' % i):
+                    delays.add(m.scheduled_delay())
+            self.assertGreater(len(delays), 10)
+            cron = Path(tmp)/'cron'
+            argv = ['helper', '0.5.17-2', '--scheduled']
+            with patch.object(m, 'CRON_FILE', cron), patch.object(m.os, 'geteuid', return_value=0), patch.object(m.sys, 'argv', argv), patch.object(m.time, 'sleep') as sleep, patch.object(m, 'upgrade') as upgrade:
+                m.main()  # Disabled schedule: no delay and no download.
+                sleep.assert_not_called()
+                upgrade.assert_not_called()
+                cron.write_text('enabled\n')
+                events = []
+                sleep.side_effect = lambda seconds: events.append('sleep')
+                real_open = open
+                def lock_open(path, *a, **k):
+                    if str(path).endswith('autoupgrade.lock'):
+                        events.append('lock')
+                        return real_open(Path(tmp)/'lock', *a, **k)
+                    return real_open(path, *a, **k)
+                with patch.object(m, 'scheduled_delay', return_value=17), patch('builtins.open', lock_open), patch.object(m, 'installation_kind', return_value='deb'), patch.object(m, 'credential', return_value=''):
+                    m.main()
+                sleep.assert_called_once_with(17)
+                self.assertEqual(events, ['sleep', 'lock'])
+                upgrade.assert_called_once()
 
     def test_bad_release_missing_checksum_and_hash(self):
         for bad in ['draft', 'prerelease', 'missing', 'checksum', 'hash', 'tag']:
@@ -83,14 +132,14 @@ class Autoupgrade(unittest.TestCase):
             work = Path(tmp)
             (work/'control').mkdir()
             (work/'control/postinst').write_text('exit 0')
-            with patch.object(m.subprocess, 'run') as run, patch.object(m, 'command', side_effect=['updates-monitor', '0.5.19-4', 'all']):
-                m.validate_deb(work/'test.deb', '0.5.19-4', work)
+            with patch.object(m.subprocess, 'run') as run, patch.object(m, 'command', side_effect=['updates-monitor', '0.5.19-5', 'all']):
+                m.validate_deb(work/'test.deb', '0.5.19-5', work)
                 commands = [call.args[0] for call in run.call_args_list]
                 self.assertEqual([cmd[1] for cmd in commands[:3]], ['--info', '--control', '--extract'])
                 self.assertEqual(commands[3][:2], ['sh', '-n'])
-            with patch.object(m.subprocess, 'run'), patch.object(m, 'command', side_effect=['other', '0.5.19-4', 'all']):
+            with patch.object(m.subprocess, 'run'), patch.object(m, 'command', side_effect=['other', '0.5.19-5', 'all']):
                 with self.assertRaises(ValueError):
-                    m.validate_deb(work/'test.deb', '0.5.19-4', work)
+                    m.validate_deb(work/'test.deb', '0.5.19-5', work)
 
     def test_enable_disable_schedule_and_private_token(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(m, 'CRON_FILE', Path(tmp)/'cron'), patch.object(m, 'TOKEN_FILE', Path(tmp)/'token'), patch.object(m.subprocess, 'run') as run:
@@ -146,14 +195,14 @@ class Autoupgrade(unittest.TestCase):
             run.assert_not_called()
 
     def test_status_version_comparison_without_updates_or_schedule_changes(self):
-        for current, expected in [('0.5.17-2', 'Aktualizacja updates-monitor dostępna (0.5.19-4)'),
-                                  ('0.5.19-4', 'Zainstalowana jest aktualna wersja.'),
+        for current, expected in [('0.5.17-2', 'Aktualizacja updates-monitor dostępna (0.5.19-5)'),
+                                  ('0.5.19-5', 'Zainstalowana jest aktualna wersja.'),
                                   ('0.5.20-1', 'Zainstalowana wersja jest nowsza od wydania GitHub.')]:
             output = io.StringIO()
             with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'credential', return_value='') as credential, patch.object(m, 'atomic_write') as write, patch.object(m.subprocess, 'run') as run, patch('sys.stdout', output):
                 self.assertEqual(m.check_status(current), 0)
                 self.assertIn(expected, output.getvalue())
-                self.assertIn('GitHub:        0.5.19-4', output.getvalue())
+                self.assertIn('GitHub:        0.5.19-5', output.getvalue())
                 credential.assert_called_once_with(persist=False)
                 write.assert_not_called()
                 run.assert_not_called()
@@ -172,10 +221,10 @@ class Autoupgrade(unittest.TestCase):
             write.assert_not_called()
 
     def test_rpm_installer(self):
-        name = 'updates-monitor-0.5.19-4.noarch.rpm'
+        name = 'updates-monitor-0.5.19-5.noarch.rpm'
         self.release['assets'] = [{'name': asset, 'url': m.API+'/releases/assets/'+str(i)} for i, asset in enumerate([name, name+'.sha256'])]
         self.checksum = (hashlib.sha256(self.payload).hexdigest()+'  '+name).encode()
-        with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'command', return_value='updates-monitor 0.5.19-4 noarch'), patch.object(m.subprocess, 'run') as run:
+        with patch.object(m, 'download', side_effect=self.download), patch.object(m, 'command', return_value='updates-monitor 0.5.19-5 noarch'), patch.object(m.subprocess, 'run') as run:
             m.upgrade('0.5.17-2', 'rpm', '')
             self.assertEqual(run.call_args.args[0][0], 'dnf')
 

@@ -6,11 +6,13 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import stat
 import subprocess
 import sys
 from updates_monitor_i18n import tr
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,6 +20,9 @@ import urllib.request
 API = 'https://api.github.com/repos/g1n10l/updates-monitor'
 TOKEN_FILE = Path('/etc/updates-monitor/github-token')
 CRON_FILE = Path('/etc/cron.d/updates-monitor-autoupgrade')
+MACHINE_ID = Path('/etc/machine-id')
+# Scheduled runs start at 00:00 and 12:00; spread hosts over this window.
+SPREAD_SECONDS = 1800
 
 
 def atomic_write(path, text, mode):
@@ -60,16 +65,27 @@ def enable_schedule(kind):
 
 
 def version(value):
-    match = re.fullmatch(r'v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(0|[1-9][0-9]*))?', value)
+    # Package file names always carry the revision, so a tag without it has no assets.
+    match = re.fullmatch(r'v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(0|[1-9][0-9]*)', value)
     if not match:
         raise ValueError(tr('Nieprawidłowa wersja wydania: ') + value)
-    return tuple(int(part or 0) for part in match.groups())
+    return tuple(int(part) for part in match.groups())
+
+
+def scheduled_delay():
+    """Return a stable per-host delay so that hosts do not query GitHub at once."""
+    try:
+        identity = MACHINE_ID.read_text().strip()
+    except OSError:
+        identity = ''
+    digest = hashlib.sha256((socket.gethostname() + '\n' + identity).encode()).hexdigest()
+    return int(digest, 16) % SPREAD_SECONDS
 
 
 class Redirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).scheme != 'https':
-            raise ValueError('Odrzucono przekierowanie bez HTTPS.')
+            raise ValueError(tr('Odrzucono przekierowanie bez HTTPS.'))
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         # Asset downloads redirect to signed storage URLs. Never forward the token.
         if redirected is not None:
@@ -170,7 +186,7 @@ def upgrade(current, kind, token):
     def asset(filename, limit):
         matches = [a for a in assets if a.get('name') == filename]
         if len(matches) != 1:
-            raise ValueError('W wydaniu GitHub brakuje jednoznacznego pliku: ' + filename)
+            raise ValueError(tr('W wydaniu GitHub brakuje jednoznacznego pliku: ') + filename)
         return download(matches[0]['url'], token, limit, binary=True)
 
     checksum = asset(name + '.sha256', 4096).decode('ascii').strip()
@@ -188,7 +204,10 @@ def upgrade(current, kind, token):
         if kind == 'deb':
             validate_deb(package, target, work)
             work.chmod(0o755)  # Let APT's _apt user read the verified local package.
-            install = ['apt-get', 'install', '-y', str(package)]
+            # Keep a changed agent.conf and never prompt: scheduled runs have no terminal.
+            install = ['apt-get', 'install', '-y', '-o', 'DPkg::Lock::Timeout=600',
+                       '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold',
+                       str(package)]
         elif kind == 'rpm':
             fields = command(['rpm', '-qp', '--queryformat', '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}', str(package)])
             if fields != 'updates-monitor %s noarch' % target:
@@ -198,6 +217,8 @@ def upgrade(current, kind, token):
         # The GitHub credential must not reach package maintainer scripts.
         env = dict(os.environ)
         env.pop('UPDATES_MONITOR_GITHUB_TOKEN', None)
+        if kind == 'deb':
+            env['DEBIAN_FRONTEND'] = 'noninteractive'
         subprocess.run(install, check=True, env=env)
     print(tr('Aktualizacja updates-monitor do wersji %s zakończona.') % target)
 
@@ -214,6 +235,11 @@ def main():
             CRON_FILE.unlink()
         print(tr('Automatyczna aktualizacja updates-monitor wyłączona. Trwająca aktualizacja może się zakończyć.'))
         return
+    if sys.argv[-1] == '--scheduled':
+        if not CRON_FILE.exists():
+            return
+        # Wait before taking the lock, so a manual run is not blocked meanwhile.
+        time.sleep(scheduled_delay())
     with open('/run/lock/updates-monitor-autoupgrade.lock', 'a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

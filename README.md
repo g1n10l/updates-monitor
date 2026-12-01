@@ -2,7 +2,7 @@
 
 **updates-monitor shows which operating system updates are waiting to be installed and makes that information available in Zabbix.** It separates regular, security and kernel packages, checks whether a reboot is needed, and reports the health of its own checks. Administrators can inspect the same information from the command line.
 
-The current software release is **0.5.19-4**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
+The current software release is **0.5.19-5**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
 
 ## Intended systems and deployment status
 
@@ -141,11 +141,11 @@ The tool reports reboot requirements. It never reboots the host or restarts appl
 
 ### Debian and Ubuntu
 
-Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor_0.5.19-4_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
+Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor_0.5.19-5_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-4_all.deb &&
-echo 'eab916d1ee30162a8694ffb1127780da7626a59f6d26e4bb83b42d9950342ea8  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-5_all.deb &&
+echo 'fd53f4ed51eaaadc30e9e7590fdde664a29980b583c73db0a152e3d81b90cfd2  updates-monitor.deb' | sha256sum -c - &&
 sudo apt-get install ./updates-monitor.deb
 ```
 
@@ -154,12 +154,12 @@ Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron.
 
 ### Community Red Hat family distributions
 
-The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor-0.5.19-4.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
+The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor-0.5.19-5.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
 
 ```sh
-curl -fL -o updates-monitor-0.5.19-4.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-4/updates-monitor-0.5.19-4.noarch.rpm &&
-echo 'e936158b09e52fa3f46e7b93ade6665b14e9fbc0799d4d505eb8e3972a2f4655  updates-monitor-0.5.19-4.noarch.rpm' | sha256sum -c - &&
-sudo dnf install ./updates-monitor-0.5.19-4.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-5.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor-0.5.19-5.noarch.rpm &&
+echo 'abeb5f51fd7e6d7ea5b1b82df67e4c05d8b11c34669bac7250a922c57ec7b467  updates-monitor-0.5.19-5.noarch.rpm' | sha256sum -c - &&
+sudo dnf install ./updates-monitor-0.5.19-5.noarch.rpm
 ```
 
 RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils` and `policycoreutils-python-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.
@@ -214,7 +214,7 @@ sudo updates-monitor no-auto-upgrade
 
 Automatic updates of the monitor are **disabled by default**. `status` shows this as **Disabled**, in red on a color-capable terminal, with the command to enable them. After opting in, it shows the enabled schedule. Existing opt-in settings are preserved during upgrades.
 
-`auto-upgrade` enables a local self-update schedule at **00:00 and 12:00 in the host timezone**, then checks immediately. It uses the newest stable GitHub Release, skips equal or older versions and preserves the installation format: DEB or RPM. It preserves the package-check schedule.
+`auto-upgrade` enables a local self-update schedule at **00:00 and 12:00 in the host timezone**, then checks immediately. Each host starts its scheduled run with a fixed delay of up to 30 minutes, so that hosts do not query GitHub at the same time. DEB upgrades run non-interactively and keep a locally changed `agent.conf`. It uses the newest stable GitHub Release, skips equal or older versions and preserves the installation format: DEB or RPM. It preserves the package-check schedule.
 
 Before installation, the updater downloads the matching checksum and verifies SHA-256. DEB validation includes `dpkg-deb --info`, `--control`, `--extract`, package identity and maintainer-script syntax. RPM validation checks package identity, version and architecture. Missing assets, incorrect checksums or invalid packages stop installation. Concurrent self-updates are blocked.
 

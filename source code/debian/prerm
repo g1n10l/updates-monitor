@@ -3,8 +3,9 @@ set -eu
 if [ "${1:-}" = remove ]; then
     rm -f /etc/cron.d/updates-monitor-autoupgrade
     if [ -d /run/systemd/system ]; then
-        systemctl stop updates-monitor-scheduler.service
-        systemctl stop updates-monitor.service
+        # A failed stop must not block package removal.
+        systemctl stop updates-monitor-scheduler.service || true
+        systemctl stop updates-monitor.service || true
     fi
     for config in /etc/zabbix/zabbix_agentd.conf /etc/zabbix/zabbix_agent2.conf; do
         [ -f "$config" ] || continue

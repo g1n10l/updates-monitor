@@ -46,6 +46,8 @@ pokazuje ten stan na czerwono w terminalu obsługującym kolory.
 Wcześniej włączony harmonogram pozostaje zachowany po aktualizacji.
 Włącza sprawdzanie i automatyczną aktualizację programu co 12 godzin
 (o 00:00 i 12:00 czasu hosta) oraz od razu sprawdza dostępność wydania.
+Zaplanowane uruchomienie startuje do 30 minut później, ze stałym opóźnieniem
+dla danego hosta, aby hosty nie odpytywały GitHuba jednocześnie.
 Pobiera i instaluje nowsze stabilne wydanie updates-monitor z GitHub Releases.
 Weryfikuje sumę SHA-256 oraz format pakietu przed instalacją.
 Zachowuje sposób instalacji DEB lub RPM. Nie instaluje starszych wersji.
