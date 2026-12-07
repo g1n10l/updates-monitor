@@ -32,6 +32,8 @@ MESSAGES = {
  '  Aktualizacja updates-monitor dostępna (%s)': '  updates-monitor update available (%s)',
  '  Cron:       ': '  Cron:       ',
  '  Docelowa:  ': '  Target:    ',
+ '  Najnowsza: ': '  Latest:    ',
+ '  Źródło:    ': '  Source:    ',
  '  GitHub:        ': '  GitHub:        ',
  '  Interwał:   ': '  Interval:   ',
  '  Obecna:    ': '  Current:   ',
@@ -223,8 +225,10 @@ MESSAGES = {
                                                      '/usr/local.',
  'Wykrywanie aktualizacji dystrybucji obsługuje Debian i Ubuntu': 'Distribution upgrade detection supports '
                                                                   'Debian and Ubuntu',
- 'Wykrywanie wydania dystrybucji obsługuje Debian i Ubuntu': 'Distribution upgrade detection supports Debian '
-                                                             'and Ubuntu',
+ 'Wykrywanie wydania obsługuje RHEL, AlmaLinux, Rocky Linux, CentOS Stream, Oracle Linux i Fedorę': 'Release detection supports RHEL, AlmaLinux, Rocky Linux, CentOS Stream, Oracle Linux and Fedora',
+ 'Nieznana wersja systemu: ': 'Unknown system version: ',
+ 'Brak listy wydań na stronie producenta: ': 'No release list on the vendor site: ',
+ 'Brak potwierdzonej ścieżki do następnego wydania: ': 'No confirmed path to the next release: ',
  'Wymagane uprawnienia root.': 'Root privileges are required.',
  'Wymagany jest systemd.': 'systemd is required.',
  'Wynik kontroli:    ': 'Check result:     ',

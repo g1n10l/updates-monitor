@@ -122,6 +122,22 @@ echo 'Przykładowy błąd usługi' ''',
         current = subprocess.run(['bash', str(d / 'cli'), 'status'], env=env, text=True, capture_output=True)
         assert current.returncode == 0 and expected in current.stdout, current.stdout
         if target: assert target in current.stdout
+        assert 'Najnowsza:' not in current.stdout and 'Źródło:' not in current.stdout
+    # Red Hat family: without a newer release the vendor's newest release is shown.
+    for available, target, latest, shown in [(0, '', 'AlmaLinux 9.9', True), (1, 'AlmaLinux 10.3', 'AlmaLinux 10.3', False),
+                                             (1, 'AlmaLinux 9.9', 'AlmaLinux 10.3', True)]:
+        payload = json.loads(state.read_text())
+        payload.update(dist_upgrade_available=available, dist_upgrade_current='AlmaLinux 9.6 (Sage Margay)',
+                       dist_upgrade_target=target, dist_upgrade_latest=latest, dist_upgrade_source='repo.almalinux.org')
+        state.write_text(json.dumps(payload))
+        current = subprocess.run(['bash', str(d / 'cli'), 'status'], env=env, text=True, capture_output=True)
+        assert current.returncode == 0 and 'Obecna:    AlmaLinux 9.6 (Sage Margay)' in current.stdout, current.stdout
+        assert ('Najnowsza: ' + latest in current.stdout) == shown, current.stdout
+        assert 'Źródło:    repo.almalinux.org' in current.stdout, current.stdout
+    payload = json.loads(state.read_text())
+    for key in ('dist_upgrade_latest', 'dist_upgrade_source'):
+        payload.pop(key)
+    state.write_text(json.dumps(payload))
     for reboot, kernel, expected in [(1, 0, 'wymagany restart systemu'),
                                      (0, 1, 'wymagany restart systemu'),
                                      (0, 2, 'Stan nieznany')]:

@@ -57,7 +57,7 @@ if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-6'
+version='0.5.19-7'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-auto-upgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable
@@ -140,6 +140,11 @@ else:
     print(tr('  Stan:      nieznany'))
     if data.get('dist_upgrade_error'):
         print(tr('  Powód:     ') + data['dist_upgrade_error'])
+# The vendor's newest release, also when the installed one is current.
+if valid and dist in (0, 1) and data.get('dist_upgrade_latest') and data.get('dist_upgrade_latest') != data.get('dist_upgrade_target'):
+    print(tr('  Najnowsza: ') + data['dist_upgrade_latest'])
+if valid and data.get('dist_upgrade_source'):
+    print(tr('  Źródło:    ') + data['dist_upgrade_source'])
 values = [reboot.get('reboot_required'), reboot.get('kernel_update_pending')]
 print(tr('\nRESTART'))
 if 1 in values:

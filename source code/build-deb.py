@@ -7,7 +7,7 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-PACKAGE = 'updates-monitor_0.5.19-6_all.deb'
+PACKAGE = 'updates-monitor_0.5.19-7_all.deb'
 
 
 def compressed(data):
@@ -99,7 +99,7 @@ def build():
     bundle.write_bytes(tar_bytes({PACKAGE: (package, 0o644),
                                   'install-deb.sh': (read('install-deb.sh'), 0o755),
                                   PACKAGE + '.sha256': ((f'{sha}  {PACKAGE}\n').encode('ascii'), 0o644)}))
-    versioned_bundle = out.parent / 'updates-monitor-0.5.19-6-deb-installer.tar.gz'
+    versioned_bundle = out.parent / 'updates-monitor-0.5.19-7-deb-installer.tar.gz'
     versioned_bundle.write_bytes(bundle.read_bytes())
     bundle_hash = hashlib.sha256(bundle.read_bytes()).hexdigest()
     (out.parent / (bundle.name + '.sha256')).write_text(f'{bundle_hash}  {bundle.name}\n', encoding='ascii')

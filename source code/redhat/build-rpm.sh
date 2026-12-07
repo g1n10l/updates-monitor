@@ -57,4 +57,4 @@ fi
 mkdir -p "$output"
 tar -C "$payload" -czf "$work/SOURCES/updates-monitor-rpm.tar.gz" .
 rpmbuild --define "_topdir $work" --define "_tmppath $work" --define '_prefix /usr' --define '_sysconfdir /etc' --define '_unitdir /usr/lib/systemd/system' --define '_rpmformat 4' --define '_binary_payload w9.gzdio' --define 'dist %{nil}' --target noarch-linux -bb "$root/redhat/updates-monitor.spec"
-cp "$work/RPMS/noarch/updates-monitor-0.5.19-6.noarch.rpm" "$output/"
+cp "$work/RPMS/noarch/updates-monitor-0.5.19-7.noarch.rpm" "$output/"

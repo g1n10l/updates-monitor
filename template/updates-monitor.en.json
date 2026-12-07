@@ -15,7 +15,7 @@
         "description": "Current pending packages. Regular, security and kernel categories do not overlap; their sum matches the APT full-upgrade plan. Rechecking the same packages does not increase the count.",
         "vendor": {
           "name": "G1n10L",
-          "version": "0.5.19-6"
+          "version": "0.5.19-7"
         },
         "groups": [
           {
@@ -681,17 +681,17 @@
         "macros": [
           {
             "macro": "{$UPDATES.MONITOR.VERSION}",
-            "value": "0.5.19-6",
+            "value": "0.5.19-7",
             "description": "This template version, updated with the program."
           },
           {
             "macro": "{$UPDATES.MONITOR.VERSION.CODE}",
-            "value": "5019006",
+            "value": "5019007",
             "description": "Numeric template version, including package revision."
           },
           {
             "macro": "{$UPDATES.MONITOR.REQUIRED.VERSION.CODE}",
-            "value": "5019006",
+            "value": "5019007",
             "description": "Minimum required program and template version, updated for each release."
           },
           {

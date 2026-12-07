@@ -2,7 +2,7 @@
 
 **updates-monitor shows which operating system updates are waiting to be installed and makes that information available in Zabbix.** It separates regular, security and kernel packages, checks whether a reboot is needed, and reports the health of its own checks. Administrators can inspect the same information from the command line.
 
-The current software release is **0.5.19-6**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
+The current software release is **0.5.19-7**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
 
 ## Intended systems and deployment status
 
@@ -82,7 +82,7 @@ On **Debian**, the scanner reads official HTTPS release metadata for `stable` an
 
 On **Ubuntu**, it runs `do-release-upgrade -c`, using the host's configured release policy. This requires `ubuntu-release-upgrader-core`.
 
-The RPM backend currently reports distribution release detection as **unsupported/unknown**. It does not recommend or perform an AlmaLinux, Rocky Linux or other Enterprise Linux major-version migration.
+The RPM backend reads the installed release from `/etc/os-release` and compares it with the release list published by the vendor: Red Hat Enterprise Linux (product life-cycle API at access.redhat.com, only releases past their GA date), AlmaLinux (repo.almalinux.org), Rocky Linux (dl.rockylinux.org), CentOS Stream (mirror.stream.centos.org), Oracle Linux (yum.oracle.com ISO list) and Fedora (Bodhi releases in the `current` state). It offers only the next major release, as Leapp, ELevate and `dnf system-upgrade` do. When no newer major release exists, `updates-monitor status` shows the vendor's newest release (**Latest**) and the source host. A newer minor release of the installed major version (for example 9.6 → 9.9) arrives through a normal `dnf upgrade` and raises no distribution-upgrade alert. Other RPM distributions report an unknown result. The monitor does not recommend or perform the migration itself.
 
 This release check is distinct from APT's `dist-upgrade` package plan within the configured repositories. It changes no repositories and starts no distribution upgrade.
 
@@ -141,11 +141,11 @@ The tool reports reboot requirements. It never reboots the host or restarts appl
 
 ### Debian and Ubuntu
 
-Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor_0.5.19-6_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
+Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-7/updates-monitor_0.5.19-7_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-6_all.deb &&
-echo '75a31202a0b90326a12667f6bacff0c79a36bc337e105ebd33803dbbb832b64e  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-7_all.deb &&
+echo 'b1859b189f810b36a8ad4837c7523a5a7abaa3ef307fc7d0a3ee4824eccdc256  updates-monitor.deb' | sha256sum -c - &&
 sudo apt-get install ./updates-monitor.deb
 ```
 
@@ -154,12 +154,12 @@ Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron.
 
 ### Community Red Hat family distributions
 
-The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor-0.5.19-6.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9/10 family (installation verified on AlmaLinux 10.3):
+The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-7/updates-monitor-0.5.19-7.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9/10 family (installation verified on AlmaLinux 10.3):
 
 ```sh
-curl -fL -o updates-monitor-0.5.19-6.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor-0.5.19-6.noarch.rpm &&
-echo 'a0272e1a3d4eb98f51889e9bd1923c536760f852e95e663bf7306e88cdb2d5b4  updates-monitor-0.5.19-6.noarch.rpm' | sha256sum -c - &&
-sudo dnf install ./updates-monitor-0.5.19-6.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-7.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-7/updates-monitor-0.5.19-7.noarch.rpm &&
+echo '88a1bce042cd56916bd4010fcf0515d6bd226e081d2888a4c6ba8b461b15ec75  updates-monitor-0.5.19-7.noarch.rpm' | sha256sum -c - &&
+sudo dnf install ./updates-monitor-0.5.19-7.noarch.rpm
 ```
 
 RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils`, `policycoreutils-python-utils` and `libselinux-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.

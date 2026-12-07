@@ -1,4 +1,4 @@
-.TH UPDATES-MONITOR 8 "2026-12-07" "updates-monitor 0.5.19-6" "System administration"
+.TH UPDATES-MONITOR 8 "2026-12-07" "updates-monitor 0.5.19-7" "System administration"
 .SH NAME
 updates-monitor \- monitor pending system updates and report them to Zabbix
 .SH SYNOPSIS
@@ -102,7 +102,10 @@ Unknown or failed checks are not treated as confirmation that no reboot is neede
 The monitor never reboots a host.
 .SH DISTRIBUTION UPGRADES
 Debian checks official release metadata for the next major release. Ubuntu
-uses do-release-upgrade -c when available. Point releases do not trigger a
+uses do-release-upgrade -c when available. The RPM edition compares
+/etc/os-release with the release list on the vendor's site (RHEL, AlmaLinux,
+Rocky Linux, CentOS Stream, Oracle Linux, Fedora) and, without a newer major
+release, shows the vendor's newest release. Point releases do not trigger a
 major-release notification. Unknown results do not close existing upgrade
 notifications. The monitor does not change repositories or upgrade the distribution.
 .SH FILES

@@ -105,7 +105,9 @@ Projekt na GitHubie
 Osobna pozycja DIST-UPGRADE pokazuje dostępność następnego wydania.
 Debian używa oficjalnych metadanych stable/oldstable; Ubuntu używa
 polecenia do-release-upgrade -c. Błąd kontroli oznacza stan nieznany.
-RPM nie obsługuje tego wykrywania. Wyzwalacz Zabbixa zgłasza dostępne wydanie
+RPM porównuje wersję z /etc/os-release z listą wydań na stronie producenta
+(RHEL, AlmaLinux, Rocky Linux, CentOS Stream, Oracle Linux, Fedora). Gdy nie ma
+nowszej wersji głównej, status pokazuje najnowsze wydanie producenta. Wyzwalacz Zabbixa zgłasza dostępne wydanie
 z poziomem Warning. Stan nieznany nie zamyka alarmu. Nie zmienia repozytoriów,
 nie uruchamia migracji i nie zwiększa sumy pakietów do zainstalowania.
 .SH WERSJA PROGRAMU I SZABLONU

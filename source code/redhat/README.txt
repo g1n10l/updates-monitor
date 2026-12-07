@@ -6,7 +6,7 @@ systemd, dnf, cronie, python3 i util-linux. Nie instaluje agenta Zabbix.
 Budowanie na systemie docelowym z pakietem rpm-build:
   ./redhat/build-rpm.sh
 Instalacja i usunięcie powstałego pakietu:
-  sudo dnf install ./../install/updates-monitor-0.5.19-6.noarch.rpm
+  sudo dnf install ./../install/updates-monitor-0.5.19-7.noarch.rpm
   sudo dnf remove updates-monitor
 
 Polecenia: sudo updates-monitor status oraz sudo updates-monitor interval 1D.
@@ -38,7 +38,14 @@ Debian porównuje główną wersję z oficjalnymi metadanymi HTTPS stable/oldsta
 proponuje wyłącznie kolejną wersję główną. Wydania punktowe nie wywołują alarmu.
 Ubuntu używa do-release-upgrade -c z pakietu ubuntu-release-upgrader-core.
 Błąd sieci, brak narzędzia lub nieobsługiwany system oznacza stan nieznany.
-RPM zgłasza brak obsługi wykrywania wydania. Kontrola odbywa się przy skanie.
+RPM odczytuje zainstalowaną wersję z /etc/os-release i porównuje ją z listą
+wydań na stronie producenta: RHEL (access.redhat.com, wydania po dacie GA),
+AlmaLinux (repo.almalinux.org), Rocky Linux (dl.rockylinux.org), CentOS Stream
+(mirror.stream.centos.org), Oracle Linux (yum.oracle.com) i Fedora
+(bodhi.fedoraproject.org). Proponowana jest tylko kolejna wersja główna. Gdy
+nowszej nie ma, status pokazuje najnowsze wydanie producenta (Najnowsza) oraz
+źródło informacji. Nowsze wydanie podrzędne (np. 9.6 -> 9.9) instaluje zwykłe
+dnf upgrade i nie wywołuje alarmu. Kontrola odbywa się przy skanie.
 Wyzwalacz Zabbixa zgłasza dostępne wydanie z poziomem Warning; stan nieznany
 nie zamyka istniejącego alarmu. Klucze: updates.monitor.dist_upgrade.available
 (0: brak, 1: dostępne, 2: nieznane), .current, .target oraz .error. Wymagana

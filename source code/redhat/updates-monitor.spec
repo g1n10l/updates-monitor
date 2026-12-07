@@ -1,6 +1,6 @@
 Name:           updates-monitor
 Version:        0.5.19
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Monitor DNF updates for Zabbix
 License:        Proprietary
 URL:            https://github.com/g1n10l/updates-monitor
