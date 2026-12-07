@@ -1,12 +1,12 @@
 Name:           updates-monitor
 Version:        0.5.19
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Monitor DNF updates for Zabbix
 License:        Proprietary
 URL:            https://github.com/g1n10l/updates-monitor
 BuildArch:      noarch
 Source0:        updates-monitor-rpm.tar.gz
-Requires:       python3, dnf, dnf-plugins-core, cronie, systemd, util-linux, policycoreutils, policycoreutils-python-utils
+Requires:       python3, dnf, dnf-plugins-core, cronie, systemd, util-linux, policycoreutils, policycoreutils-python-utils, libselinux-utils
 
 %description
 Monitor current regular, security and kernel update candidates using DNF.
@@ -51,16 +51,9 @@ upmon_zabbix_agent() {
         fi
     done
     for upmon_package in zabbix-agent zabbix-agent2; do
-        if command -v dpkg-query >/dev/null 2>&1; then
-            if [ "$(dpkg-query -W -f='${db:Status-Status}' "$upmon_package" 2>/dev/null)" = installed ]; then
-                printf '%s\n' "$upmon_package"
-                return 0
-            fi
-        elif command -v rpm >/dev/null 2>&1; then
-            if rpm -q --quiet "$upmon_package"; then
-                printf '%s\n' "$upmon_package"
-                return 0
-            fi
+        if rpm -q --quiet "$upmon_package"; then
+            printf '%s\n' "$upmon_package"
+            return 0
         fi
     done
     return 1
@@ -85,10 +78,16 @@ if [ ! -e /etc/zabbix/updates-monitor/agent.conf ]; then
 fi
 %{_libexecdir}/updates-monitor/scheduler.py init
 if [ -e /sys/fs/selinux/enforce ] && { [ -f /etc/zabbix/zabbix_agentd.conf ] || [ -f /etc/zabbix/zabbix_agent2.conf ]; }; then
-    if semanage fcontext -l -C | grep -F '/run/updates-monitor(/.*)?' >/dev/null; then
-        semanage fcontext -m -t zabbix_runtime_t '/run/updates-monitor(/.*)?' || exit 1
-    else
-        semanage fcontext -a -t zabbix_runtime_t '/run/updates-monitor(/.*)?' || exit 1
+    # Label the runtime files like the Zabbix runtime directory of the loaded policy
+    # (zabbix_var_run_t on RHEL 8/9). Without a Zabbix type, e.g. AlmaLinux 10 with an
+    # unconfined zabbix_agent2, the default var_run_t is readable and no rule is added.
+    upmon_type=$(matchpathcon -n /run/zabbix 2>/dev/null | cut -d: -f3)
+    if [ -n "$upmon_type" ] && [ "$upmon_type" != var_run_t ]; then
+        if semanage fcontext -l -C | grep -F '/run/updates-monitor(/.*)?' >/dev/null; then
+            semanage fcontext -m -t "$upmon_type" '/run/updates-monitor(/.*)?' || exit 1
+        else
+            semanage fcontext -a -t "$upmon_type" '/run/updates-monitor(/.*)?' || exit 1
+        fi
     fi
     [ ! -d /run/updates-monitor ] || restorecon -RF /run/updates-monitor
 fi
@@ -132,6 +131,7 @@ if [ "$1" -eq 0 ]; then
 fi
 
 %files
+%defattr(-,root,root,-)
 %{_sbindir}/updates-monitor
 %{_libexecdir}/updates-monitor/
 %{_unitdir}/updates-monitor.service

@@ -19,12 +19,12 @@ RPM_DATABASES = (Path('/usr/lib/sysimage/rpm/rpmdb.sqlite'), Path('/var/lib/rpm/
 LAST = RUNTIME / 'last-attempt'
 LEGACY = Path('/var/lib/updates-monitor/legacy-schedule.json')
 CRON_FILE = Path('/etc/cron.d/updates-monitor')
-DPKG_STATUS = Path('/var/lib/dpkg/status')
-REBOOT_MARKER = Path('/run/reboot-required')
+DPKG_STATUS = Path('/var/lib/dpkg/status')  # only:deb
+REBOOT_MARKER = Path('/run/reboot-required')  # only:deb
 DNF = Path('/usr/bin/dnf')
 BOOT_DIR = Path('/boot')
-DPKG_LOCKS = (Path('/var/lib/dpkg/lock-frontend'), Path('/var/lib/dpkg/lock'))
-DPKG_SEEN = RUNTIME / 'dpkg-status-signature'
+DPKG_LOCKS = (Path('/var/lib/dpkg/lock-frontend'), Path('/var/lib/dpkg/lock'))  # only:deb
+DPKG_SEEN = RUNTIME / 'dpkg-status-signature'  # only:deb
 INTERVALS = {'2h': 7200, '6h': 21600, '12h': 43200, '1D': 86400, '5D': 432000, '10D': 864000, '15D': 1296000, '30D': 2592000}
 LEGACY_INTERVALS = {'1h': '2h', '15h': '12h', '1d': '1D', '3d': '5D', '8d': '10D'}
 
@@ -111,8 +111,10 @@ def init():
 def reboot_required():
     """Return 0=no marker, 1=reboot required, 2=unknown/error."""
     try:
+        # begin only:deb
         if DPKG_STATUS.is_file():
             return int(REBOOT_MARKER.is_file())
+        # end only:deb
         if not DNF.is_file():
             return 2
         result = subprocess.run([str(DNF), '--disablerepo=*', 'needs-restarting', '-r'],
@@ -173,6 +175,8 @@ def package_scan_current():
         checked = state.get('checked_at')
         if state.get('valid') != 1 or type(checked) is not int or checked <= 0:
             return 0
+        database = None
+        # begin only:deb
         if DPKG_STATUS.is_file():
             for path in DPKG_LOCKS:
                 try:
@@ -185,12 +189,13 @@ def package_scan_current():
                 except BlockingIOError:
                     return 0
             database = DPKG_STATUS
-        else:
+        # end only:deb
+        if database is None:
             database = next((path for path in RPM_DATABASES if path.is_file()), None)
-            if database is None:
-                return 0
+        if database is None:
+            return 0
         changed = database.stat().st_mtime
-        if database != DPKG_STATUS:
+        if database in RPM_DATABASES:
             wal = Path(str(database) + '-wal')
             if wal.exists():
                 changed = max(changed, wal.stat().st_mtime)
@@ -219,6 +224,16 @@ def health(data):
             'package_scan_current': package_scan_current()}
 
 
+def package_snapshot():
+    """Return (signature, changed, ready) of the package database.
+
+    Only the DEB variant reacts to package database changes between scheduled checks.
+    """
+    return dpkg_snapshot()  # only:deb
+    return None, False, True  # only:rpm
+
+
+# begin only:deb
 def dpkg_snapshot():
     """Detect a changed package database after package manager locks are released."""
     if not DPKG_STATUS.exists():
@@ -246,6 +261,7 @@ def dpkg_snapshot():
     finally:
         for lock in locks:
             lock.close()
+# end only:deb
 
 
 def tick():
@@ -266,15 +282,17 @@ def tick():
                 previous = float(LAST.read_text())
             except (OSError, ValueError):
                 previous = None
-            signature, changed, ready = dpkg_snapshot()
+            signature, changed, ready = package_snapshot()
             if uptime < 60 or not ready or status['service_state'] in (1, 2, 3):
                 return
             if not changed and previous is not None and uptime - previous < INTERVALS[settings['interval']]:
                 return
             command('start', '--no-block', 'updates-monitor.service')
             atomic(LAST, str(uptime))
+            # begin only:deb
             if signature is not None:
                 atomic(DPKG_SEEN, signature)
+            # end only:deb
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             print(tr('Błąd harmonogramu:'), exc, file=sys.stderr)
             atomic(HEALTH, json.dumps({'valid': 0, 'scheduler_active': 0, 'service_state': 0,

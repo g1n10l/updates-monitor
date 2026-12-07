@@ -7,7 +7,7 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-PACKAGE = 'updates-monitor_0.5.19-5_all.deb'
+PACKAGE = 'updates-monitor_0.5.19-6_all.deb'
 
 
 def compressed(data):
@@ -54,14 +54,17 @@ def build():
     import runpy
     runpy.run_path(str(ROOT / 'build-zabbix-en.py'))['build']()
     read = lambda name: (ROOT / name).read_bytes()
+    variant = runpy.run_path(str(ROOT / 'package_variant.py'))['strip']
+    # Shared sources: drop the code that only works in the RPM package.
+    deb = lambda name: variant((ROOT / name).read_text(encoding='utf-8'), 'deb').encode('utf-8')
     service = read('updates-monitor.service').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/')
     scheduler_service = read('updates-monitor-scheduler.service').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/')
     files = {
         'usr/lib/updates-monitor/updates_monitor_i18n.py': (read('updates_monitor_i18n.py'), 0o644),
-        'usr/sbin/updates-monitor': (read('updates-monitor').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/'), 0o755),
-        'usr/lib/updates-monitor/autoupgrade.py': (read('updates-monitor-autoupgrade.py'), 0o755),
+        'usr/sbin/updates-monitor': (deb('updates-monitor').replace(b'/usr/local/lib/updates-monitor/', b'/usr/lib/updates-monitor/'), 0o755),
+        'usr/lib/updates-monitor/autoupgrade.py': (deb('updates-monitor-autoupgrade.py'), 0o755),
         'usr/lib/updates-monitor/check.py': (read('updates-monitor.py'), 0o755),
-        'usr/lib/updates-monitor/scheduler.py': (read('updates-monitor-scheduler.py'), 0o755),
+        'usr/lib/updates-monitor/scheduler.py': (deb('updates-monitor-scheduler.py'), 0o755),
         'usr/lib/updates-monitor/install-message.sh': (read('install-message.sh'), 0o644),
         'lib/systemd/system/updates-monitor.service': (service, 0o644),
         'lib/systemd/system/updates-monitor-scheduler.service': (scheduler_service, 0o644),
@@ -96,7 +99,7 @@ def build():
     bundle.write_bytes(tar_bytes({PACKAGE: (package, 0o644),
                                   'install-deb.sh': (read('install-deb.sh'), 0o755),
                                   PACKAGE + '.sha256': ((f'{sha}  {PACKAGE}\n').encode('ascii'), 0o644)}))
-    versioned_bundle = out.parent / 'updates-monitor-0.5.19-5-deb-installer.tar.gz'
+    versioned_bundle = out.parent / 'updates-monitor-0.5.19-6-deb-installer.tar.gz'
     versioned_bundle.write_bytes(bundle.read_bytes())
     bundle_hash = hashlib.sha256(bundle.read_bytes()).hexdigest()
     (out.parent / (bundle.name + '.sha256')).write_text(f'{bundle_hash}  {bundle.name}\n', encoding='ascii')

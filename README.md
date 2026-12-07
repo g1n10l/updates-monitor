@@ -2,7 +2,7 @@
 
 **updates-monitor shows which operating system updates are waiting to be installed and makes that information available in Zabbix.** It separates regular, security and kernel packages, checks whether a reboot is needed, and reports the health of its own checks. Administrators can inspect the same information from the command line.
 
-The current software release is **0.5.19-5**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
+The current software release is **0.5.19-6**. Package checks refresh repository metadata and inspect available updates. Installing operating system updates remains an administrator's task. Optional automatic updates apply to updates-monitor itself.
 
 ## Intended systems and deployment status
 
@@ -141,11 +141,11 @@ The tool reports reboot requirements. It never reboots the host or restarts appl
 
 ### Debian and Ubuntu
 
-Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor_0.5.19-5_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
+Download the [DEB package](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor_0.5.19-6_all.deb), verify its SHA-256 and install it. The following command stops if downloading or verification fails:
 
 ```sh
-curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-5_all.deb &&
-echo 'fd53f4ed51eaaadc30e9e7590fdde664a29980b583c73db0a152e3d81b90cfd2  updates-monitor.deb' | sha256sum -c - &&
+curl -fL -o updates-monitor.deb https://raw.githubusercontent.com/g1n10l/updates-monitor/main/install/updates-monitor_0.5.19-6_all.deb &&
+echo '75a31202a0b90326a12667f6bacff0c79a36bc337e105ebd33803dbbb832b64e  updates-monitor.deb' | sha256sum -c - &&
 sudo apt-get install ./updates-monitor.deb
 ```
 
@@ -154,21 +154,21 @@ Requirements include Python 3, `python3-apt`, APT, systemd, util-linux and cron.
 
 ### Community Red Hat family distributions
 
-The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor-0.5.19-5.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9 family:
+The current [experimental RPM](https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor-0.5.19-6.noarch.rpm) is intended for compatible DNF 4 systems such as AlmaLinux and Rocky Linux in the Enterprise Linux 8/9/10 family (installation verified on AlmaLinux 10.3):
 
 ```sh
-curl -fL -o updates-monitor-0.5.19-5.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-5/updates-monitor-0.5.19-5.noarch.rpm &&
-echo 'abeb5f51fd7e6d7ea5b1b82df67e4c05d8b11c34669bac7250a922c57ec7b467  updates-monitor-0.5.19-5.noarch.rpm' | sha256sum -c - &&
-sudo dnf install ./updates-monitor-0.5.19-5.noarch.rpm
+curl -fL -o updates-monitor-0.5.19-6.noarch.rpm https://github.com/g1n10l/updates-monitor/releases/download/v0.5.19-6/updates-monitor-0.5.19-6.noarch.rpm &&
+echo 'a0272e1a3d4eb98f51889e9bd1923c536760f852e95e663bf7306e88cdb2d5b4  updates-monitor-0.5.19-6.noarch.rpm' | sha256sum -c - &&
+sudo dnf install ./updates-monitor-0.5.19-6.noarch.rpm
 ```
 
-RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils` and `policycoreutils-python-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.
+RPM dependencies include Python 3, DNF, `dnf-plugins-core`, cronie, systemd, util-linux, `policycoreutils`, `policycoreutils-python-utils` and `libselinux-utils`. Repositories must supply the required packages and security metadata. Validate this experimental edition on a suitable test system before adopting it.
 
 ### SELinux
 
 The DEB installer handles systems with SELinux disabled, permissive or enforcing. Enforcing installations require `semanage` and `restorecon`. A permissive SELinux filesystem left mounted after those tools were removed does not by itself prevent the DEB installation.
 
-The RPM declares SELinux tools as dependencies and uses them when SELinux is present. With a detected Zabbix agent, installation configures the runtime directory as `zabbix_runtime_t`; runtime writers restore file contexts. The installer does not disable SELinux. Actual RPM behavior under enforcing SELinux still needs validation on a target system.
+The RPM declares SELinux tools as dependencies and uses them when SELinux is present. With a detected Zabbix agent, installation gives the runtime directory the type that the loaded policy uses for `/run/zabbix` (`zabbix_var_run_t` on RHEL 8/9). If the policy has no Zabbix type, for example AlmaLinux 10 with an unconfined `zabbix_agent2`, the default `var_run_t` stays and no rule is added. Runtime writers restore file contexts. The installer does not disable SELinux. Installation and agent reads were verified under enforcing SELinux on AlmaLinux 10.3.
 
 ## Functions and commands
 

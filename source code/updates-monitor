@@ -15,12 +15,16 @@ upmon_zabbix_agent() {
         fi
     done
     for upmon_package in zabbix-agent zabbix-agent2; do
+        # begin only:deb
         if command -v dpkg-query >/dev/null 2>&1; then
             if [ "$(dpkg-query -W -f='${db:Status-Status}' "$upmon_package" 2>/dev/null)" = installed ]; then
                 printf '%s\n' "$upmon_package"
                 return 0
             fi
-        elif command -v rpm >/dev/null 2>&1; then
+            continue
+        fi
+        # end only:deb
+        if command -v rpm >/dev/null 2>&1; then
             if rpm -q --quiet "$upmon_package"; then
                 printf '%s\n' "$upmon_package"
                 return 0
@@ -53,7 +57,7 @@ if [[ $# == 1 && ( $1 == --help || $1 == -h ) ]]; then
     exit 0
 fi
 [[ $EUID == 0 ]] || { upmon_message 'Wymagane uprawnienia root.' 'Root privileges are required.' >&2; exit 1; }
-version='0.5.19-5'
+version='0.5.19-6'
 scheduler=/usr/local/lib/updates-monitor/scheduler.py
 if [[ $# == 1 && $1 == no-auto-upgrade ]]; then
     exec /usr/bin/python3 /usr/local/lib/updates-monitor/autoupgrade.py "$version" --disable

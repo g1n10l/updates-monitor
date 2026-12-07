@@ -23,6 +23,14 @@ CRON_FILE = Path('/etc/cron.d/updates-monitor-autoupgrade')
 MACHINE_ID = Path('/etc/machine-id')
 # Scheduled runs start at 00:00 and 12:00; spread hosts over this window.
 SPREAD_SECONDS = 1800
+KINDS = (
+    'deb',  # only:deb
+    'rpm',  # only:rpm
+)
+CRON_SERVICE = {
+    'deb': 'cron.service',  # only:deb
+    'rpm': 'crond.service',  # only:rpm
+}
 
 
 def atomic_write(path, text, mode):
@@ -55,12 +63,12 @@ def credential(persist=True):
 
 
 def enable_schedule(kind):
-    if kind not in ('deb', 'rpm'):
+    if kind not in KINDS:
         raise ValueError(tr('Obsługiwane są wyłącznie pakiety DEB i RPM.'))
     cli = '/usr/sbin/updates-monitor'
     atomic_write(CRON_FILE, 'SHELL=/bin/sh\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\n'
                  '0 */12 * * * root ' + cli + ' auto-upgrade --scheduled >> /var/log/updates-monitor-autoupgrade.log 2>&1\n', 0o644)
-    subprocess.run(['systemctl', 'enable', '--now', 'crond.service' if kind == 'rpm' else 'cron.service'], check=True)
+    subprocess.run(['systemctl', 'enable', '--now', CRON_SERVICE[kind]], check=True)
     print(tr('Automatyczna aktualizacja updates-monitor włączona co 12 godzin (00:00 i 12:00).'), flush=True)
 
 
@@ -117,13 +125,14 @@ def command(args):
 
 def installation_kind():
     directory = Path(__file__).resolve().parent
-    if directory == Path('/usr/libexec/updates-monitor'):
-        return 'rpm'
-    if directory == Path('/usr/lib/updates-monitor'):
-        return 'deb'
+    if directory == Path('/usr/libexec/updates-monitor'):  # only:rpm
+        return 'rpm'  # only:rpm
+    if directory == Path('/usr/lib/updates-monitor'):  # only:deb
+        return 'deb'  # only:deb
     raise ValueError(tr('Uruchom auto-upgrade z zainstalowanego programu.'))
 
 
+# begin only:deb
 def validate_deb(package, target, work):
     subprocess.run(['dpkg-deb', '--info', str(package)], check=True, stdout=subprocess.DEVNULL)
     control = work / 'control'
@@ -135,6 +144,7 @@ def validate_deb(package, target, work):
     fields = [command(['dpkg-deb', '--field', str(package), field]) for field in ('Package', 'Version', 'Architecture')]
     if fields != ['updates-monitor', target, 'all']:
         raise ValueError(tr('Niezgodna nazwa, wersja lub architektura pakietu DEB.'))
+# end only:deb
 
 
 def latest_release(token):
@@ -169,7 +179,7 @@ def check_status(current):
 
 
 def upgrade(current, kind, token):
-    if kind not in ('deb', 'rpm'):
+    if kind not in KINDS:
         raise ValueError(tr('Obsługiwane są wyłącznie pakiety DEB i RPM.'))
     release = latest_release(token)
     tag = release['tag_name']
@@ -178,8 +188,10 @@ def upgrade(current, kind, token):
         print(tr('Brak nowszej wersji updates-monitor. Zainstalowana: %s; GitHub: %s.') % (current, tag.lstrip('v')))
         return
     target = '%d.%d.%d-%d' % latest
-    names = {'deb': 'updates-monitor_%s_all.deb' % target,
-             'rpm': 'updates-monitor-%s.noarch.rpm' % target}
+    names = {
+        'deb': 'updates-monitor_%s_all.deb' % target,  # only:deb
+        'rpm': 'updates-monitor-%s.noarch.rpm' % target,  # only:rpm
+    }
     name = names[kind]
     assets = release.get('assets', [])
 
@@ -201,6 +213,10 @@ def upgrade(current, kind, token):
         work = Path(directory)
         package = work / name
         package.write_bytes(data)
+        # The GitHub credential must not reach package maintainer scripts.
+        env = dict(os.environ)
+        env.pop('UPDATES_MONITOR_GITHUB_TOKEN', None)
+        # begin only:deb
         if kind == 'deb':
             validate_deb(package, target, work)
             work.chmod(0o755)  # Let APT's _apt user read the verified local package.
@@ -208,17 +224,16 @@ def upgrade(current, kind, token):
             install = ['apt-get', 'install', '-y', '-o', 'DPkg::Lock::Timeout=600',
                        '-o', 'Dpkg::Options::=--force-confdef', '-o', 'Dpkg::Options::=--force-confold',
                        str(package)]
-        elif kind == 'rpm':
+            env['DEBIAN_FRONTEND'] = 'noninteractive'
+        # end only:deb
+        # begin only:rpm
+        if kind == 'rpm':
             fields = command(['rpm', '-qp', '--queryformat', '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}', str(package)])
             if fields != 'updates-monitor %s noarch' % target:
                 raise ValueError(tr('Niezgodna nazwa, wersja lub architektura pakietu RPM.'))
             install = ['dnf', 'install', '-y', str(package)]
+        # end only:rpm
         print(tr('Instalowanie updates-monitor %s...') % target, flush=True)
-        # The GitHub credential must not reach package maintainer scripts.
-        env = dict(os.environ)
-        env.pop('UPDATES_MONITOR_GITHUB_TOKEN', None)
-        if kind == 'deb':
-            env['DEBIAN_FRONTEND'] = 'noninteractive'
         subprocess.run(install, check=True, env=env)
     print(tr('Aktualizacja updates-monitor do wersji %s zakończona.') % target)
 

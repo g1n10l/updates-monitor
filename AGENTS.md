@@ -29,6 +29,7 @@ W historii projektu pliki pobrane z podglądu GitHuba zawierały HTML zamiast DE
 
 - Utrzymuj i publikuj wyłącznie pakiety DEB i RPM oraz pomocnicze archiwa DEB.
 - Nie przywracaj formatu RUN, jego generatora, plików `.run` ani obsługi tego formatu w automatycznej aktualizacji.
+- Pakiet RPM nie zawiera funkcji pakietu DEB (APT, dpkg, `/run/reboot-required`, pliki `.deb`), bo na systemach z DNF one nie działają. We wspólnych plikach oznaczaj kod tylko dla DEB znacznikiem `# only:deb` na końcu wiersza albo blokiem `# begin only:deb` … `# end only:deb` (analogicznie `only:rpm`). `package_variant.py` usuwa przy budowie kod drugiego formatu. `redhat/build-rpm.sh` przerywa budowę, jeśli w programach RPM zostanie kod DEB, a `tests/test_rpm_payload.py` to sprawdza. Skrypty w `redhat/updates-monitor.spec` korzystają wyłącznie z `rpm`.
 
 # Przechowywanie instalatorów
 

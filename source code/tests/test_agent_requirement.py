@@ -15,7 +15,9 @@ with tempfile.TemporaryDirectory() as tmp:
     preinst = (ROOT / 'debian/preinst').read_text()
     preinst = preinst.replace('/usr/local/lib/updates-monitor/check.py', str(base / 'old-install'))
     rpm = (ROOT / 'redhat/updates-monitor.spec').read_text().split('\n%pre\n', 1)[1].split('\n%post\n', 1)[0]
-    sources = [('DEB', preinst), ('RPM', rpm)]
+    # Each package asks only its own package manager: the RPM never calls dpkg-query.
+    sources = {'dpkg-query': [('DEB', preinst)], 'rpm': [('RPM', rpm)]}
+    assert 'dpkg' not in rpm, rpm
     for manager in ('dpkg-query', 'rpm'):
         command = bindir / manager
         if manager == 'dpkg-query':
@@ -28,7 +30,7 @@ printf '%s' "$TEST_PACKAGE_STATE"
 [ "$3" = "$TEST_AGENT_PACKAGE" ] && [ "$TEST_PACKAGE_STATE" = installed ]
 ''')
         command.chmod(0o755)
-        for name, source in sources:
+        for name, source in sources[manager]:
             script = base / 'preinstall'
             script.write_text(source)
             for evidence, state, accepted in [('', '', False), ('zabbix-agent', 'config-files', False),

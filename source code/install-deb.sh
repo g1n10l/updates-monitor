@@ -46,10 +46,10 @@ if ! upmon_zabbix_agent >/dev/null; then
     exit 1
 fi
 cd "$(dirname "$(readlink -f "$0")")"
-if [[ -f ./updates-monitor_0.5.19-5_all.deb ]]; then
-    default_pkg=./updates-monitor_0.5.19-5_all.deb
+if [[ -f ./updates-monitor_0.5.19-6_all.deb ]]; then
+    default_pkg=./updates-monitor_0.5.19-6_all.deb
 else
-    default_pkg=../install/updates-monitor_0.5.19-5_all.deb
+    default_pkg=../install/updates-monitor_0.5.19-6_all.deb
 fi
 pkg=${1:-$default_pkg}
 pkg=$(readlink -f "$pkg")
